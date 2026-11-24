@@ -1,0 +1,27 @@
+[project]
+name = "cecs-427-braess-csulb-parking"
+version = "0.1.0"
+description = "CECS 427 group project: CSULB parking network equilibrium, Braess's paradox and parking pricing"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "matplotlib>=3.7",
+    "networkx>=3.0",
+    "pandas>=2.0",
+    "streamlit>=1.30",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=7.0"
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["parking_net"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
