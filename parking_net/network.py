@@ -38,6 +38,7 @@ def edge_time(edge, flow):
     TODO: implement a cost for each edge type, for example
     - road:   BPR curve, t0 * (1 + a * (flow / capacity) ** b)
     - search: same shape, steeper (team estimate: ~1.5 min empty, ~30 min full)
+    - linear: t0 + a * flow (textbook examples such as data/braess)
     - walk, shuttle, alternative: constant t0
     """
     raise NotImplementedError

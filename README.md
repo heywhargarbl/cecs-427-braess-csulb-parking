@@ -73,5 +73,4 @@ docs/CONTRIBUTING.md        roles, file ownership, and git workflow
 | | Report and presentation | |
 
 ## References
-
-> TODO: cite papers, dataset, library, tutorials used
+1. Easley, D., & Kleinberg, J. (2010). *Networks, Crowds, and Markets: Reasoning about a Highly Connected World*. Cambridge University Press. Chapter 8.
