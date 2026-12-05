@@ -9,6 +9,7 @@ TODO: relative gap is near zero at the solution
 """
 
 import networkx as nx
+from networkx.exception import NetworkXNoPath
 import pytest
 
 from parking_net.solver import price_of_anarchy, relative_gap, solve
@@ -118,3 +119,28 @@ def test_price_of_anarchy_without_shortcut(braess):
     G, demand = braess
 
     assert price_of_anarchy(G, demand) == pytest.approx(1.0, rel=1e-2)
+
+
+def test_unreachable_dest_raises():
+    G = nx.DiGraph()
+    G.add_edge("A", "B", type="linear", t0=1, a=0)
+    G.add_node("Z")
+    with pytest.raises(nx.NetworkXNoPath, match="'A' to 'Z'"):
+        solve(G, [("A", "Z", 10)])
+
+
+def test_drive_or_alternative_settles_at_alt_cost():
+    # drive: A->P costs 10 + 0.01x, P->B free; alternative: A->B flat 40
+    # equilibrium: 10 + 0.01x = 40 -> x = 3000 drive, 2000 alternative
+    G = nx.DiGraph()
+    G.add_edge("A", "P", type="linear", t0=10, a=0.01)
+    G.add_edge("P", "B", type="linear", t0=0, a=0)
+    G.add_edge("A", "B", type="linear", t0=40, a=0)  # alternative
+    demand = [("A", "B", 5000)]
+
+    result = solve(G, demand)
+
+    assert result.edge_times[("A", "P")] == pytest.approx(40, abs=0.1)
+    assert result.flows[("A", "P")] == pytest.approx(3000, abs=10)
+    assert result.flows[("A", "B")] == pytest.approx(2000, abs=10)
+    assert result.mean_trip_time == pytest.approx(40, abs=0.1)
