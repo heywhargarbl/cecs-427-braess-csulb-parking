@@ -1,1 +1,6 @@
 source,target,type,t0,capacity,a,b,lot,price_group,scenario
+A,C,linear,0,,0.01,,,,
+C,B,linear,45,,0,,,,
+A,D,linear,45,,0,,,,
+D,B,linear,0,,0.01,,,,
+C,D,linear,0,,0,,,,shortcut
