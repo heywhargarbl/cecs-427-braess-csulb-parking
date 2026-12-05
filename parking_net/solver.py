@@ -20,7 +20,7 @@ class SolveResult:
     mean_trip_time: float
     iterations: int
     gap: float
-    drive_share: float | None = None
+    drive_share: float | None = None # TODO: set once alt edges exists (Pricing page will need it)
 
 
 # temporary until network.py has edge cost implemented
@@ -56,6 +56,8 @@ def _all_or_nothing(G, demand, costs):
     for o, dests in by_origin.items():
         _, paths = nx.single_source_dijkstra(G, o, weight=weight)
         for d, trips in dests:
+            if d not in paths:
+                raise nx.NetworkXNoPath(f"no path from {o!r} to {d!r} (closed lot?)")
             path = paths[d]  # list of nodes, e.g. ["A", "C", ...]
             for u, v in zip(path, path[1:]):
                 y[(u, v)] += trips
@@ -71,8 +73,8 @@ def solve(
     Args:
         G, demand: from network.load_network
         mode: "ue" uses each edge's own cost; "so" uses marginal cost
-        prices: parking price per lot group in dollars
-        value_of_time: dollars per minute, to turn prices into minutes
+        prices: parking price per lot group in dollars. NOT USED YET (see TODO in _edge_cost); passing it has no effect
+        value_of_time: dollars per minute, to turn prices into minutes. NOT USED YET
 
     Returns:
         A result object with at least: flow on each edge, time on each edge,
@@ -147,6 +149,8 @@ def relative_gap(G, demand, flows, mode="ue"):
     for o, dests in by_origin.items():
         dist = nx.single_source_dijkstra_path_length(G, o, weight=weight)
         for d, trips in dests:
+            if d not in dist:
+                raise nx.NetworkXNoPath(f"no path from {o!r} to {d!r} (closed lot?)")
             shortest_cost += trips * dist[d]
 
     return (total_cost - shortest_cost) / total_cost
