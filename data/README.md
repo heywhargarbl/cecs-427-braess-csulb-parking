@@ -42,8 +42,10 @@ Each network is a folder with three CSV files. Headers are filled in; rows are n
   Source: Easley & Kleinberg (2010), ch 8.
 - `csulb/`: the campus network. Record where every number came from
   (measured, official, or estimated) in a table below.
-- `sioux_falls/`: benchmark network. Download the TNTP files from
-  https://github.com/bstabler/TransportationNetworks (SiouxFalls folder).
+- `sioux_falls/`: benchmark network in TNTP format (network, trips, published
+  equilibrium flows, node coordinates). It does not use the CSV layout above.
+  Source: https://github.com/bstabler/TransportationNetworks (SiouxFalls folder).
+  See `sioux_falls/README.md` for units and citations.
 - `measurements/`: raw field data collected by the team.
 
 ## Where the CSULB numbers came from
