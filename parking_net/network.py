@@ -9,6 +9,18 @@ Design notes (see the proposal doc, "Network model"):
 - Each lot is two nodes, <LOT>_in and <LOT>_park, joined by its search edge.
 - Some edges only exist in a named scenario (e.g. a new connector road).
 """
+from math import isnan
+
+BPR_TYPES = {"road", "search"}
+CONSTANT_TYPES = {"walk", "shuttle", "alt"}
+
+def _bpr_params(edge):
+    t0, a, b, c = edge["t0"], edge["a"], edge["b"], edge["capacity"]
+    if c is None or math.isnan(c) or c <= 0:
+        raise ValueError(f"{edge['type']} edge needs capacity > 0, got capacity={c!r}")
+    if b is None or math.isnan(b) or b < 1:
+        raise ValueError(f"{edge['type']} edge needs b >= 1, got b={b!r}")
+    return t0, a, b, c
 
 
 def load_network(folder, scenarios=(), closed_lots=()):
@@ -33,20 +45,31 @@ def load_network(folder, scenarios=(), closed_lots=()):
 
 
 def edge_time(edge, flow):
-    """Travel time in minutes on one edge carrying `flow` users.
-
-    TODO: implement a cost for each edge type, for example
-    - road:   BPR curve, t0 * (1 + a * (flow / capacity) ** b)
-    - search: same shape, steeper (team estimate: ~1.5 min empty, ~30 min full)
-    - linear: t0 + a * flow (textbook examples such as data/braess)
-    - walk, shuttle, alternative: constant t0
-    """
-    raise NotImplementedError
+    """Travel time in minutes on one edge carrying `flow` users."""
+    t = edge["type"]
+    if t == "linear":
+        # t(flow) = t0 + a * flow
+        return edge["t0"] + edge["a"] * flow
+    elif t in BPR_TYPES:
+        # road/search edges
+        t0, a, b, c = _bpr_params(edge)
+        return t0 * (1 + a * (flow / c ) ** b)
+    elif t in CONSTANT_TYPES:
+        # walks, shuttle, alts
+        return edge["t0"]
+    else:
+        raise ValueError(f"unknown edge type {t!r}")
 
 
 def edge_time_derivative(edge, flow):
-    """Derivative of edge_time with respect to flow (needed for the social optimum).
-
-    TODO: derive by hand for each edge type and write it here.
-    """
-    raise NotImplementedError
+    """Derivative of edge_time with respect to flow (needed for the social optimum)."""
+    t = edge["type"]
+    if t == "linear":
+        # t'(flow) = a
+        return edge["a"]
+    elif t in BPR_TYPES:
+        t0, a, b, c = _bpr_params(edge)
+        return ((t0 * a * b) / c) * ((flow / c) ** (b - 1))
+    elif t in CONSTANT_TYPES:
+        return 0.0
+    else: raise ValueError(f"unknown edge type {t!r}")
