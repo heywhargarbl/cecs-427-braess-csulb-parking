@@ -9,7 +9,7 @@ Design notes (see the proposal doc, "Network model"):
 - Each lot is two nodes, <LOT>_in and <LOT>_park, joined by its search edge.
 - Some edges only exist in a named scenario (e.g. a new connector road).
 """
-from math import isnan
+import math
 
 BPR_TYPES = {"road", "search"}
 CONSTANT_TYPES = {"walk", "shuttle", "alt"}
