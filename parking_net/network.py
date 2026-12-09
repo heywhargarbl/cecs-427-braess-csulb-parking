@@ -44,7 +44,7 @@ def load_network(folder, scenarios=(), closed_lots=()):
     raise NotImplementedError
 
 
-def edge_time(edge, flow):
+def edge_time(edge: dict, flow: float) -> float:
     """Travel time in minutes on one edge carrying `flow` users."""
     t = edge["type"]
     if t == "linear":
@@ -61,7 +61,7 @@ def edge_time(edge, flow):
         raise ValueError(f"unknown edge type {t!r}")
 
 
-def edge_time_derivative(edge, flow):
+def edge_time_derivative(edge: dict, flow: float) -> float:
     """Derivative of edge_time with respect to flow (needed for the social optimum)."""
     t = edge["type"]
     if t == "linear":
