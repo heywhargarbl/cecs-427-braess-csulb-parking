@@ -37,16 +37,25 @@ def _edge_cost(edge, flow, mode):
     raise ValueError(f"unknown mode {mode!r}, expected 'ue' or 'so'")
 
 
+def _group_by_origin(demand):
+    """{origin: [(dest, trips), ...]} so Dijkstra runs once per origin."""
+    by_origin = defaultdict(list)
+    for origin, dest, trips in demand:
+        by_origin[origin].append((dest, trips))
+    return by_origin
+
+
+def _weight(costs):
+    """Dijkstra weight func that reads edge costs from 'costs'."""
+    return lambda u, v, _data: costs[(u, v)]
+
+
 def _all_or_nothing(G, demand, costs):
     """Put every trip on its curr shortest path. Returns target flows y."""
     y = {e: 0.0 for e in G.edges}
 
-    by_origin = defaultdict(list)
-    # get tuple from demand, key: origin, vals: (dest, trips)
-    for o, d, trips in demand:
-        by_origin[o].append((d, trips))
-
-    weight = lambda u, v, _data: costs[(u, v)]
+    by_origin = _group_by_origin(demand)
+    weight = _weight(costs)
     for o, dests in by_origin.items():
         _, paths = nx.single_source_dijkstra(G, o, weight=weight)
         for d, trips in dests:
@@ -131,13 +140,10 @@ def relative_gap(G, demand, flows, mode="ue"):
         return 0.0
 
     # what everyone spends if every trip took its shortest path at these costs
-    # group demand by origin
-    by_origin = defaultdict(list)
-    for o, d, trips in demand:
-        by_origin[o].append((d, trips))
+    by_origin = _group_by_origin(demand)
 
     # shortest-path cost
-    weight = lambda u, v, _data: costs[(u, v)]
+    weight = _weight(costs)
     shortest_cost = 0.0
     for o, dests in by_origin.items():
         dist = nx.single_source_dijkstra_path_length(G, o, weight=weight)
