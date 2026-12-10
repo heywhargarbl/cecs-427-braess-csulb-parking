@@ -10,7 +10,7 @@ The owner leads a file; anyone can contribute through a pull request.
 | Validation | `parking_net/analysis.py`, `parking_net/benchmarks.py`, `scripts/run_experiments.py`, `tests/test_benchmarks.py`, `pages/3_Sensitivity.py` |
 | Campus network | `parking_net/network.py`, `data/csulb/`, `data/braess/`, `tests/test_network.py` |
 | Field data | `parking_net/calibration.py`, `data/measurements/`, `scripts/fit_measurements.py`, `tests/test_calibration.py` |
-| App and visualization | `app.py`, `pages/1_Braess_paradox.py`, `pages/2_Pricing.py`, `parking_net/scenarios.py` |
+| App and visualization | `app.py`, `pages/1_Braess_paradox.py`, `pages/2_Pricing.py`, `parking_net/scenarios.py`, `parking_net/viz.py`, `tests/test_viz.py` |
 | Report and presentation | `README.md`, report, slides, references |
 
 ## Suggested order
