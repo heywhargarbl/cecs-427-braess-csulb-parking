@@ -22,6 +22,7 @@ class SolveResult:
     mean_trip_time: float
     iterations: int
     gap: float
+    converged: bool = False  # False if max_iter was reached before gap < tol
     # TODO: set once alt edges exists (Pricing page will need it)
     drive_share: float | None = (None)
 
@@ -68,7 +69,7 @@ def _all_or_nothing(G, demand, costs):
 
 
 def solve(
-    G, demand, mode="ue", prices=None, value_of_time=0.25, max_iter=1000, tol=1e-4
+    G, demand, mode="ue", prices=None, value_of_time=0.25, max_iter=2000, tol=1e-3
 ):
     """Find the user equilibrium (mode="ue") or social optimum (mode="so").
     Method of Successive Averages (MSA) implementation.
@@ -78,6 +79,8 @@ def solve(
         mode: "ue" uses each edge's own cost; "so" uses marginal cost
         prices: parking price per lot group in dollars. NOT USED YET (see TODO in _edge_cost); passing it has no effect
         value_of_time: dollars per minute, to turn prices into minutes. NOT USED YET
+        max_iter: MSA iteration cap. Check result.converged
+        tol: stop when relative gap < tol. 1e-3 keeps MTT within ~0.05 min on CSULB; looser lets noise hide small effects
 
     Returns:
         A result object with at least: flow on each edge, time on each edge,
@@ -121,6 +124,7 @@ def solve(
         mean_trip_time=mean_trip_time,
         iterations=k,
         gap=gap,
+        converged=gap < tol,
     )
 
 
