@@ -9,6 +9,7 @@ from parking_net.solver import solve
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 BRAESS = DATA / "braess"
+CSULB = DATA / "csulb"
 
 LINEAR = {"type": "linear", "t0": 0, "a": 0.01}
 ROAD = {"type": "road", "t0": 2, "a": 0.15, "b": 4, "capacity": 100}
@@ -158,3 +159,34 @@ def test_closing_a_lot_removes_its_search_edge(tiny_lot):
     # everyone takes the alternative
     assert solve(G, [("E", "B", 50)]).mean_trip_time == pytest.approx(40)
 
+
+# ---------- data/csulb sanity checks ----------
+
+
+def test_csulb_shape():
+    G, demand = load_network(CSULB)
+    types = {t for _, t in G.nodes(data="type")}
+
+    assert 20 <= G.number_of_nodes() <= 40
+    assert types == {"entrance", "intersection", "lot_entry", "lot_parked", "building"}
+    assert {t for *_, t in G.edges(data="type")} >= {"road", "search", "walk", "shuttle", "alt"}
+    for u, v, data in G.edges(data=True):
+        if data["type"] == "search":
+            assert data["lot"] and data["price_group"], f"search edge {u}->{v} needs lot and price_group"
+            assert (u, v) == (f"{data['lot']}_in", f"{data['lot']}_park")
+    assert all(G.nodes[o]["type"] == "entrance" and G.nodes[d]["type"] == "building" for o, d, _ in demand)
+
+
+def test_csulb_scenarios_add_edges():
+    base, _ = load_network(CSULB)
+    for name in ("connector", "overflow"):
+        G, _ = load_network(CSULB, scenarios=[name])
+        assert G.number_of_edges() > base.number_of_edges(), name
+
+
+@pytest.mark.parametrize("closed", [(), ("PS1",), ("PS1", "PS2", "PS3")])
+def test_csulb_every_trip_has_a_route(closed):
+    # the alt edge means nobody is stranded, even with lots closed
+    G, demand = load_network(CSULB, scenarios=["connector", "overflow"], closed_lots=closed)
+    result = solve(G, demand, max_iter=50, tol=1e-2)
+    assert result.mean_trip_time > 0
