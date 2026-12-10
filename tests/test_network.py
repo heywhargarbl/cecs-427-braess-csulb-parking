@@ -1,13 +1,14 @@
-"""Network loading and cost function tests. Owner: Campus network role
+"""Network loading and cost function tests. Owner: Campus network role"""
 
-TODO: loading data/braess gives the expected nodes and edges
-TODO: scenario edges only appear when enabled
-TODO: closing a lot removes its search edge
-"""
+from pathlib import Path
 
 import pytest
 
-from parking_net.network import edge_time, edge_time_derivative
+from parking_net.network import edge_time, edge_time_derivative, load_network
+from parking_net.solver import solve
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+BRAESS = DATA / "braess"
 
 LINEAR = {"type": "linear", "t0": 0, "a": 0.01}
 ROAD = {"type": "road", "t0": 2, "a": 0.15, "b": 4, "capacity": 100}
@@ -76,3 +77,84 @@ def test_unknown_type_raises(func):
     # {"type": "bus", ...} → ValueError from both
     with pytest.raises(ValueError, match="unknown edge type"):
         func({"type": "bus", "t0": 1}, 10)
+
+
+# ---------- load_network ----------
+
+
+def test_load_braess_nodes_edges_demand():
+    G, demand = load_network(BRAESS)
+
+    assert set(G.nodes) == {"A", "B", "C", "D"}
+    assert set(G.edges) == {("A", "C"), ("C", "B"), ("A", "D"), ("D", "B")}
+    assert demand == [("A", "B", 4000)]
+    assert G.nodes["A"] == {"type": "entrance", "label": "A", "x": 0.0, "y": 0.0}
+    ac = G.edges["A", "C"]
+    assert ac["type"] == "linear"
+    assert ac["t0"] == 0 and ac["a"] == pytest.approx(0.01)
+    # blank cells become None, not NaN
+    assert ac["capacity"] is None and ac["b"] is None
+    assert ac["lot"] is None and ac["price_group"] is None and ac["scenario"] is None
+
+
+def test_scenario_edges_only_when_enabled():
+    G, _ = load_network(BRAESS)
+    assert not G.has_edge("C", "D")
+
+    G, _ = load_network(BRAESS, scenarios=["shortcut"])
+    assert G.has_edge("C", "D")
+    assert G.edges["C", "D"]["scenario"] == "shortcut"
+
+
+def test_unknown_scenario_or_lot_raises():
+    with pytest.raises(ValueError, match="unknown scenario"):
+        load_network(BRAESS, scenarios=["shortcutt"])
+    with pytest.raises(ValueError, match="unknown lot"):
+        load_network(BRAESS, closed_lots=["PS9"])
+
+
+def test_braess_solves_to_textbook_answers():
+    assert solve(*load_network(BRAESS)).mean_trip_time == pytest.approx(65, abs=0.1)
+    assert solve(*load_network(BRAESS, scenarios=["shortcut"])).mean_trip_time == pytest.approx(80, abs=0.1)
+
+
+@pytest.fixture
+def tiny_lot(tmp_path):
+    """One entrance, one road, one lot (search edge with blank a/b), one walk."""
+    (tmp_path / "nodes.csv").write_text(
+        "id,type,label,x,y\n"
+        "E,entrance,Entrance,0,0\n"
+        "L_in,lot_entry,Lot,1,0\n"
+        "L_park,lot_parked,Lot parked,2,0\n"
+        "B,building,Building,3,0\n"
+    )
+    (tmp_path / "edges.csv").write_text(
+        "source,target,type,t0,capacity,a,b,lot,price_group,scenario\n"
+        "E,L_in,road,2,1000,,,,,\n"
+        "L_in,L_park,search,1.5,100,,,L,general,\n"
+        "L_park,B,walk,5,,,,,,\n"
+        "E,B,alt,40,,,,,,\n"
+    )
+    (tmp_path / "demand.csv").write_text("origin,destination,trips\nE,B,50\n")
+    return tmp_path
+
+
+def test_blank_curve_params_get_defaults(tiny_lot):
+    G, _ = load_network(tiny_lot)
+
+    road, search = G.edges["E", "L_in"], G.edges["L_in", "L_park"]
+    assert (road["a"], road["b"]) == (0.15, 4)
+    assert (search["a"], search["b"]) == (19, 4)
+    assert search["lot"] == "L" and search["price_group"] == "general"
+    # with defaults filled in, the search curve hits 30 min at capacity
+    assert edge_time(search, 100) == pytest.approx(30)
+
+
+def test_closing_a_lot_removes_its_search_edge(tiny_lot):
+    G, _ = load_network(tiny_lot, closed_lots=["L"])
+
+    assert not G.has_edge("L_in", "L_park")
+    assert G.has_edge("E", "L_in")  # only the search edge goes
+    # everyone takes the alternative
+    assert solve(G, [("E", "B", 50)]).mean_trip_time == pytest.approx(40)
+
