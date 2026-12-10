@@ -11,6 +11,8 @@ from dataclasses import dataclass
 
 import networkx as nx
 
+from parking_net.network import edge_time, edge_time_derivative
+
 
 @dataclass
 class SolveResult:
@@ -20,26 +22,18 @@ class SolveResult:
     mean_trip_time: float
     iterations: int
     gap: float
-    drive_share: float | None = None # TODO: set once alt edges exists (Pricing page will need it)
-
-
-# temporary until network.py has edge cost implemented
-def _edge_time(edge, flow):
-    return edge["t0"] + edge["a"] * flow
-
-
-def _edge_time_derivative(edge, flow):
-    return edge["a"]  # flow unused for linear; kept for BPR same function sig
+    # TODO: set once alt edges exists (Pricing page will need it)
+    drive_share: float | None = (None)
 
 
 def _edge_cost(edge, flow, mode):
     """Cost traveller sees on one edge: own time (UE) or marginal cost (SO)"""
     # TODO: add price/value_of_time to parking_edges
-    t = _edge_time(edge, flow)
+    t = edge_time(edge, flow)
     if mode == "ue":
         return t
     if mode == "so":
-        return t + flow * _edge_time_derivative(edge, flow)
+        return t + flow * edge_time_derivative(edge, flow)
     raise ValueError(f"unknown mode {mode!r}, expected 'ue' or 'so'")
 
 
@@ -105,8 +99,7 @@ def solve(
 
     # report with true times, even in 'so' mode
     edge_times = {
-        (u, v): _edge_time(data, flows[(u, v)])
-        for u, v, data in G.edges(data=True)
+        (u, v): edge_time(data, flows[(u, v)]) for u, v, data in G.edges(data=True)
     }
     total_time = sum(flows[e] * edge_times[e] for e in G.edges)
     total_trips = sum(trips for _, _, trips in demand)
