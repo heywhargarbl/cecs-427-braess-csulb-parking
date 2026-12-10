@@ -69,7 +69,7 @@ docs/CONTRIBUTING.md        roles, file ownership, and git workflow
 | | Validation | |
 | | Campus network | |
 | | Field data | |
-| | App and visualization | |
+| Liza Grande | App and visualization | Streamlit UI, network graph rendering, scenario toggles (`app.py`, `pages/1_Braess_paradox.py`, `pages/2_Pricing.py`, `parking_net/scenarios.py`) |
 | | Report and presentation | |
 
 ## References
