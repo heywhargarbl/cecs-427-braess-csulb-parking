@@ -113,7 +113,7 @@ for bld in buildings:
     edges.append(("TRANSIT", bld, "walk", 5, "", "", "", "", "", ""))
 
 # demand: 8,000 peak arrivals, entrance share x destination share
-TOTAL = 8000
+TOTAL = 11200  # ~same occupancy as before: 11,031 modelled student spaces
 ent_share = {"ENT_BEL": 0.35, "ENT_7TH": 0.25, "ENT_ATH": 0.20, "ENT_PV": 0.20}
 dest_share = {"LIB": 0.30, "USU": 0.20, "ECS": 0.25, "LA": 0.25}
 demand = [(e, d, round(TOTAL * es * ds)) for e, es in ent_share.items() for d, ds in dest_share.items()]
