@@ -80,7 +80,10 @@ for u, v, t in [("J_ATH", "J_PV", 3), ("J_ATH", "J_BEL", 4), ("J_BEL", "J_7TH", 
 # lot driveways
 road("J_ATH", "PS1_in", 1, 1500); road("J_ATH", "G11_in", 1, 1500)
 road("J_PV", "PS3_in", 1, 1500); road("J_PV", "PS2_in", 1.5, 1500)
-road("J_BEL", "GW_in", 1, 2000); road("J_7TH", "GS_in", 1, 2000)
+road("J_BEL", "GW_in", 1, 2000)
+# Determination Dr runs from Atherton down to Beach Dr, so GNW has two ways in
+road("J_ATH", "GNW_in", 1.5, 2000); road("J_BEL", "GNW_in", 2, 2000)
+road("J_PV", "GE_in", 1, 1500)
 # Overflow lot: only when it is open
 road("ENT_7TH", "OVF_in", 3, 2000, "overflow"); road("J_BEL", "OVF_in", 5, 2000, "overflow")
 # hypothetical new cross-campus connector road
