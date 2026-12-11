@@ -52,7 +52,15 @@ lots = {  # lot id: (capacity, price_group)
     "PS3": (1300, "structure"),
     "G11": (600, "general"),
     "GW": (1800, "general"),
-    "GS": (1500, "general"),
+# capacities: CSULB Master Plan Update 2035, parking inventory as of 2020-06-30 (p. 156)
+lots = {  # lot id: (capacity, price_group)
+    "PS1": (2729, "structure"),
+    "PS2": (1268, "structure"),
+    "PS3": (1298, "structure"),
+    "G11": (341, "general"),
+    "GNW": (2721, "general"),  # G6 844, G7 746, G8 727, G9 371, G10 33
+    "GW": (1478, "general"),   # G1 261, G2 415, G3 232, G4 451, G5 119
+    "GE": (1196, "general"),   # G12 628, G13 304, G14 264
     "OVF": (1000, "overflow"),
 }
 buildings = ["LIB", "USU", "ECS", "LA"]
