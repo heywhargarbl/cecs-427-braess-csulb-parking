@@ -15,8 +15,8 @@ rng = random.Random(427)
 
 # assumed occupancy at 9:00 and 11:00 (structures fill fastest)
 RAMP = {"PS1": (0.65, 1.00), "PS2": (0.60, 0.98), "PS3": (0.55, 0.95),
-        "G11": (0.70, 1.00), "GW": (0.60, 0.97), "GS": (0.55, 0.95)}
-DAYS = ["2026-09-01", "2026-09-02", "2026-09-03"]  # weeks 2 of Fall 2026, Tue-Thu
+        "G11": (0.70, 1.00), "GNW": (0.60, 0.97), "GW": (0.60, 0.97), "GE": (0.55, 0.95)}
+DAYS = ["2026-09-01", "2026-09-02", "2026-09-03"]  # week 2 of Fall 2026, Tue-Thu (Overflow Lot open)
 rows = []
 for lot, (f0, f1) in RAMP.items():
     for day in DAYS:

@@ -1,8 +1,9 @@
 lot,spaces,source,notes
-PS1,1400,estimate,Pyramid Structure; per-structure counts not published; replace with PTS figure
-PS2,1300,estimate,Palo Verde South Structure; 2008 master plan gives 4026 structure spaces in total (official but dated)
-PS3,1300,estimate,Palo Verde North Structure; numbering differs between sources (some call the Pyramid PS2)
-G11,600,estimate,surface lot next to the Pyramid off Merriam Way
-GW,1800,estimate,aggregate of the west G lots along Bellflower Blvd
-GS,1500,estimate,aggregate of the south G lots near 7th St
-OVF,1000,estimate,off-campus Overflow Lot at Gaslamp; closed for Fall 2026 per PTS
+PS1,2729,official,Pyramid Parking Structure; CSULB Master Plan parking inventory as of 2020-06-30
+PS2,1268,official,Palo Verde South Parking Structure; same inventory
+PS3,1298,official,Palo Verde North Parking Structure; same inventory
+G11,341,official,General Lot 11; same inventory
+GNW,2721,official,"General Lots 6-10 combined (G6 844, G7 746, G8 727, G9 371, G10 33); same inventory"
+GW,1478,official,"General Lots 1-5 combined (G1 261, G2 415, G3 232, G4 451, G5 119); same inventory"
+GE,1196,official,"General Lots 12-14 combined (G12 628, G13 304, G14 264); same inventory"
+OVF,1000,estimate,off-campus Overflow Lot at Gaslamp; open Aug 24 - Sep 24 2026; PTS gives no space count

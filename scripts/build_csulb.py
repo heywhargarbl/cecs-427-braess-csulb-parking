@@ -2,10 +2,11 @@
 
 Run from the repo root:  python scripts/build_csulb.py [output_folder]
 
-Every number here is a team estimate or assumption unless data/README.md says
-otherwise. Change a value here (e.g. a lot capacity once PTS sends real
-counts), rerun, and commit the regenerated CSVs. Positions are schematic
-(1 unit ~ 130 m). Uses only the standard library.
+Lot capacities (except the Overflow Lot) are official counts from the CSULB
+Master Plan parking inventory; everything else is a team estimate or
+assumption (see the provenance table in data/README.md). Change a value here,
+rerun, then rerun scripts/synth_measurements.py and commit the regenerated
+CSVs. Positions are schematic (1 unit ~ 130 m). Uses only the standard library.
 """
 import csv, math, sys
 from pathlib import Path
@@ -46,12 +47,6 @@ nodes = [
     ("LA", "building", "Liberal Arts", 3, 3),
 ]
 pos = {n[0]: (n[3], n[4]) for n in nodes}
-lots = {  # lot id: (capacity, price_group)
-    "PS1": (1400, "structure"),
-    "PS2": (1300, "structure"),
-    "PS3": (1300, "structure"),
-    "G11": (600, "general"),
-    "GW": (1800, "general"),
 # capacities: CSULB Master Plan Update 2035, parking inventory as of 2020-06-30 (p. 156)
 lots = {  # lot id: (capacity, price_group)
     "PS1": (2729, "structure"),
@@ -61,7 +56,7 @@ lots = {  # lot id: (capacity, price_group)
     "GNW": (2721, "general"),  # G6 844, G7 746, G8 727, G9 371, G10 33
     "GW": (1478, "general"),   # G1 261, G2 415, G3 232, G4 451, G5 119
     "GE": (1196, "general"),   # G12 628, G13 304, G14 264
-    "OVF": (1000, "overflow"),
+    "OVF": (1000, "overflow"),  # estimate: PTS publishes no space count for the Overflow Lot
 }
 buildings = ["LIB", "USU", "ECS", "LA"]
 entrances = ["ENT_ATH", "ENT_PV", "ENT_BEL", "ENT_7TH"]
@@ -112,7 +107,7 @@ for ent in entrances:
 for bld in buildings:
     edges.append(("TRANSIT", bld, "walk", 5, "", "", "", "", "", ""))
 
-# demand: 8,000 peak arrivals, entrance share x destination share
+# demand: peak (9-11 AM) arrivals, entrance share x destination share (assumptions)
 TOTAL = 11200  # ~same occupancy as before: 11,031 modelled student spaces
 ent_share = {"ENT_BEL": 0.35, "ENT_7TH": 0.25, "ENT_ATH": 0.20, "ENT_PV": 0.20}
 dest_share = {"LIB": 0.30, "USU": 0.20, "ECS": 0.25, "LA": 0.25}
