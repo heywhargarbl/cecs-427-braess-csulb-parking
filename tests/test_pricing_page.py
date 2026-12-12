@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 PAGE = str(Path(__file__).parents[1] / "pages" / "2_Pricing.py")
@@ -164,3 +165,30 @@ def test_applying_twice_still_undoes_to_the_original_prices():
 
     campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
     assert campus.value == pytest.approx(4.32)
+
+
+def test_warns_when_the_sweep_did_not_converge(monkeypatch):
+    import pandas as pd
+
+    import parking_net.analysis as analysis
+
+    def fake_sweep(folder, sweep_prices, **kwargs):
+        return pd.DataFrame(
+            {
+                "price": list(sweep_prices),
+                "drive_share": 0.5,
+                "mean_trip_time": 20.0,
+                "converged": [p != 3.0 for p in sweep_prices],
+            }
+        )
+
+    monkeypatch.setattr(analysis, "price_sweep", fake_sweep)
+    st.cache_data.clear()
+    app = _run()
+
+    assert any("did not fully converge" in w.value for w in app.warning)
+    st.cache_data.clear()
+
+
+def test_no_convergence_warning_normally():
+    assert not any("converge" in w.value for w in _run().warning)

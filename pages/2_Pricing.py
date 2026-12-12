@@ -218,6 +218,14 @@ now_share, now_time, now_total = solve_at(
     scenarios, preset["demand_factor"], tuple(sorted(current.items())), value_of_time
 )
 
+if not table["converged"].all():
+    bad = table.loc[~table["converged"], "price"]
+    st.warning(
+        f"The solver did not fully converge at {len(bad)} of {len(table)} "
+        f"prices (from ${bad.min():.2f} to ${bad.max():.2f}), so those "
+        "points on the chart are approximate."
+    )
+
 # the vertical line marks where the sliders put the swept price now
 marker = slider_price[sweep_key]
 
