@@ -118,6 +118,23 @@ solver tolerance). With driver numbers fixed, it *shortens* trips (44.41 to 44.2
 An earlier version of this network used estimated capacities; there the connector made trips
 about 0.3 min longer, but only because it drew more people into driving: induced demand, not Braess.
 
+## Measurements (`measurements/`)
+
+| file | columns |
+| --- | --- |
+| `search_times.csv` | `lot`, `date`, `arrival_time`, `occupancy` (fraction of spaces taken when the driver arrived, 0-1), `minutes_to_park` (lot entrance to parked), `observer`, `notes` |
+| `walk_times.csv` | `from_lot`, `to_building`, `minutes`, `method`, `observer` |
+| `capacities.csv` | `lot`, `spaces`, `source` (official or estimate), `notes` |
+
+`occupancy` is needed to fit the search curve: the curve is `t0 * (1 + a * occupancy^b)`.
+For real observations, estimate it from a count, the lot's availability sign, or how full the lot looked.
+Rows without it are skipped by the fit.
+
+Fit the search curve with `python scripts/fit_measurements.py`. It holds `t0` at 1.5 min and fits `a` and `b`
+(least squares on log minutes) on all rows and per lot, and prints values to copy into the `a` and `b`
+columns of the search rows in `csulb/edges.csv`. On the current synthetic rows it gives a = 19.6, b = 4.05,
+which only recovers the a = 19, b = 4 they were generated from, so `edges.csv` keeps the defaults.
+
 ## Where the CSULB numbers came from
 
 | value | source | measured / official / estimated |
