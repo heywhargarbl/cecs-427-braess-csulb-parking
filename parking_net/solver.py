@@ -123,8 +123,8 @@ def solve(
     Args:
         G, demand: from network.load_network
         mode: "ue" uses each edge's own cost; "so" uses marginal cost
-        prices: parking price per lot group in dollars. NOT USED YET (see TODO in _edge_cost); passing it has no effect
-        value_of_time: dollars per minute, to turn prices into minutes. NOT USED YET
+        prices: parking price per lot group in dollars.
+        value_of_time: dollars per minute, to turn prices into minutes.
         max_iter: MSA iteration cap. Check result.converged
         tol: stop when relative gap < tol. 1e-3 keeps MTT within ~0.05 min on CSULB; looser lets noise hide small effects
 
