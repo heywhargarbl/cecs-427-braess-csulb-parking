@@ -55,16 +55,16 @@ def test_peak_preset_fills_inputs():
         "overflow"
     ]
     assert [w for w in app.sidebar.slider if w.label == "Demand level"][0].value == 1.0
-    price = [w for w in app.sidebar.slider if w.label == "structure"][0]
-    assert price.value == pytest.approx(4.32)
+    campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
+    overflow = [w for w in app.sidebar.slider if w.label == "Overflow permit"][0]
+    assert campus.value == pytest.approx(4.32)
+    assert overflow.value == pytest.approx(7.5)
 
 
 def test_price_lowers_share_driving():
     app = _run()
     before = _metrics(app)["Share driving"]
-    for w in app.sidebar.slider:
-        if w.label in ("structure", "general"):
-            w.set_value(10.0)
+    [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0].set_value(10.0)
     app.run()
 
     assert not app.exception
@@ -108,3 +108,12 @@ def test_braess_dataset_has_no_lot_table_or_drive_share():
     assert _metrics(app)["Share driving"] == "n/a"
     assert len(app.dataframe) == 0
     assert "no parking lots" in app.info[0].value
+
+
+def test_structures_and_general_lots_share_one_permit_price():
+    app = _run()
+    labels = [w.label for w in app.sidebar.slider]
+
+    assert sum(label.startswith("Campus permit") for label in labels) == 1
+    assert "structure" not in labels and "general" not in labels
+    assert "Overflow permit" in labels

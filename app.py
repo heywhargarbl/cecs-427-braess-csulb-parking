@@ -24,6 +24,9 @@ DATA = Path(__file__).parent / "data"
 DATASETS = ["csulb", "braess"]
 DEFAULT_VALUE_OF_TIME = 0.25  # dollars per minute (same default as solve)
 MAX_PRICE = 15.0  # CSULB daily permit is $15
+# One student permit covers the structures and the general lots, so they share
+# a single price. The Overflow Lot has its own, separate permit.
+CAMPUS_GROUPS = ("structure", "general")
 
 
 @st.cache_data
@@ -76,6 +79,18 @@ def lot_table(G, result):
     return pd.DataFrame(rows)
 
 
+def price_controls(groups):
+    """[(widget key, label, price groups it sets)] for the price sliders."""
+    campus = tuple(g for g in groups if g in CAMPUS_GROUPS)
+    controls = []
+    if campus:
+        controls.append(("campus", "Campus permit (structures and general lots)", campus))
+    for g in groups:
+        if g not in campus:
+            controls.append((g, f"{g.capitalize()} permit", (g,)))
+    return controls
+
+
 def apply_preset(dataset, available, groups):
     """Copy a preset into the sidebar widgets (runs before the next rerun)."""
     preset = PRESETS.get(st.session_state.get(f"{dataset}_preset"))
@@ -85,9 +100,9 @@ def apply_preset(dataset, available, groups):
     st.session_state[f"{dataset}_scenarios"] = [
         s for s in preset["scenarios"] if s in available
     ]
-    for group in groups:
-        st.session_state[f"{dataset}_price_{group}"] = float(
-            preset["prices"].get(group, 0.0)
+    for key, _, members in price_controls(groups):
+        st.session_state[f"{dataset}_price_{key}"] = float(
+            preset["prices"].get(members[0], 0.0)
         )
 
 
@@ -139,10 +154,12 @@ with st.sidebar:
                     lot, min_value=1, value=int(cap), step=50, key=f"{dataset}_cap_{lot}"
                 )
         st.subheader("Parking prices ($ per trip)")
-        for group in groups:
-            prices[group] = st.slider(
-                group, 0.0, MAX_PRICE, 0.0, step=0.25, key=f"{dataset}_price_{group}"
+        for key, label, members in price_controls(groups):
+            price = st.slider(
+                label, 0.0, MAX_PRICE, 0.0, step=0.25, key=f"{dataset}_price_{key}"
             )
+            for group in members:
+                prices[group] = price
     value_of_time = st.slider(
         "Value of time ($ per minute)",
         0.05,
