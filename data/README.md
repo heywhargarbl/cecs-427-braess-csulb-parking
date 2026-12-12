@@ -126,6 +126,9 @@ about 0.3 min longer, but only because it drew more people into driving: induced
 | Capacity of each on-campus lot and structure (`capacity` on search edges, `measurements/capacities.csv`) | CSULB Master Plan, "Parking Inventory and Proposed Changes" table (page 06-22), counts as of June 30, 2020. We use the 2020 totals, not the master plan's proposed new totals | **official** (2020; may have changed since) |
 | Campus total of 14,047 spaces (sanity check: the inventory above totals 14,089) | CSU parking annual report 2022-23 | official |
 | Overflow Lot location (Gaslamp, about 1 mile), shuttle every 15 min, drop-off at South Campus Turnaround, open Aug 24 - Sep 24, 2026 | PTS "Overflow Parking - Fall 2026" page | official |
+| Student semester permit $259 (Fall 2026, structures and general lots) | PTS "Permit Fee Schedule (2026-27)" | official |
+| Overflow Lot permit $150 (first 5 weeks, Aug 24 - Sep 24, 2026) | PTS "Overflow Parking - Fall 2026" page | official |
+| Price per trip in `scenarios.PRESETS`: $259 / (15 weeks x 4 days) = $4.32; Overflow $150 / (5 weeks x 4 days) = $7.50 | permit prices above spread over days parked | **estimated** (assumes students park 4 days a week) |
 | Overflow Lot capacity (1,000) | team estimate; PTS gives no space count | **estimated** |
 | Search curve: t0 = 1.5 min empty, 30 min at capacity (a=19, b=4) | team default | **estimated**. `measurements/search_times.csv` holds 126 **synthetic** rows (observer `synthetic`) generated from this same curve with noise, so fitting them only recovers the assumption |
 | Walk times, lot to building | straight-line distance on the schematic layout at 80 m/min, plus 1 min to leave the lot | **estimated**. `measurements/walk_times.csv` repeats these values, labelled `synthetic` |
