@@ -1,18 +1,18 @@
 """Solver tests. Owner: Validation role (with Solver lead)
 
-Write tests whose answers can be worked out by hand. Suggested cases:
-
-TODO: social optimum and price of anarchy on the Braess example
-TODO: a tiny drive-or-alternative network -> driving cost should settle at the
-      alternative's cost
-TODO: relative gap is near zero at the solution
+Write tests whose answers can be worked out by hand.
 """
 
 import networkx as nx
-from networkx.exception import NetworkXNoPath
 import pytest
 
-from parking_net.solver import _edge_price_minutes, price_of_anarchy, relative_gap, solve
+from parking_net.solver import (
+    _edge_price_minutes,
+    marginal_cost_prices,
+    price_of_anarchy,
+    relative_gap,
+    solve,
+)
 
 
 def _make_braess(
@@ -104,9 +104,7 @@ def test_relative_gap_values(braess):
     }
 
     assert relative_gap(G, demand, equilibrium_flows) == pytest.approx(0)
-    assert relative_gap(G, demand, unbalanced_flows) == pytest.approx(
-        60_000 / 280_000
-    )
+    assert relative_gap(G, demand, unbalanced_flows) == pytest.approx(60_000 / 280_000)
 
 
 def test_social_optimum_with_shortcut(braess_shortcut):
@@ -222,6 +220,7 @@ def test_reported_times_exclude_prices(priced):
     # time on O->P is 10 + 0.01 * 1200 = 22, not 30
     assert paid.edge_times[("O", "P")] == pytest.approx(22, rel=1e-2)
 
+
 def test_so_ignores_prices(priced):
     G, demand = priced
     a = solve(G, demand, mode="so")
@@ -241,4 +240,72 @@ def test_drive_share_from_alt_flow(priced):
 
 def test_drive_share_none_without_alt_edges(braess):
     G, demand = braess
+
     assert solve(G, demand).drive_share is None
+
+
+def test_marginal_cost_price_hand_worked(priced):
+    # SO: 10 + 0.02x = 30 -> x = 1000; delay =1000 * 0.01 = 10min -> $2.50
+    G, demand = priced
+
+    assert marginal_cost_prices(G, demand) == pytest.approx({"lot": 2.50}, rel=1e-2)
+
+
+def test_marginal_cost_price_moves_ue_to_optimum(priced):
+    # apply price moves equilibrium total time towards optimum
+    G, demand = priced
+    free = solve(G, demand)
+    so = solve(G, demand, mode="so")
+    paid = solve(G, demand, prices=marginal_cost_prices(G, demand, so=so))
+
+    assert paid.total_time < free.total_time
+    assert paid.total_time == pytest.approx(so.total_time, rel=1e-2)  # 80,000
+    assert paid.drive_share == pytest.approx(1 / 3, rel=1e-2)
+
+
+def test_marginal_cost_price_scales_with_vot(priced):
+    G, demand = priced
+
+    assert (
+        marginal_cost_prices(G, demand, value_of_time=0.5)["lot"]
+        == pytest.approx(5.0, rel=1e-2)
+    )
+
+
+def test_marginal_cost_price_reuses_so(priced):
+    G, demand = priced
+    so = solve(G, demand, mode="so")
+
+    assert marginal_cost_prices(G, demand, so=so) == marginal_cost_prices(G, demand)
+
+
+def test_marginal_cost_price_none_without_groups(braess):
+    G, demand = braess
+
+    assert marginal_cost_prices(G, demand) == {}
+
+
+@pytest.mark.parametrize("vot", [0, -1])
+def test_marginal_cost_price_bad_vot_raises(priced, vot):
+    G, demand = priced
+    with pytest.raises(ValueError):
+        marginal_cost_prices(G, demand, value_of_time=vot)
+
+
+def test_marginal_cost_price_is_flow_weighted():
+    # two lots in one group, alt is 30 min, 3000 trips
+    # SO lot 1: 10 + 0.02x = 30 -> x = 1000, delay = 1000 * 0.01 = 10 min
+    # SO lot 2: 14 + 0.04x = 30 -> x = 400, delay = 400 * 0.02 = 8 min
+    # weighted (1000*10 + 400*8) / 1400 = 9.4286 min -> $2.357 (plain mean = $2.25)
+    G = nx.DiGraph()
+    G.add_edge("O", "P1", type="linear", t0=10, a=0.01, price_group="g")
+    G.add_edge("O", "P2", type="linear", t0=14, a=0.02, price_group="g")
+    G.add_edge("P1", "D", type="walk", t0=0)
+    G.add_edge("P2", "D", type="walk", t0=0)
+    G.add_edge("O", "D", type="alt", t0=30)
+    demand = [("O", "D", 3000)]
+
+    assert (
+        marginal_cost_prices(G, demand)["g"]
+        == pytest.approx(13200 / 1400 * 0.25, rel=1e-2)
+    )
