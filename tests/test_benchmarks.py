@@ -49,4 +49,4 @@ def test_sioux_falls_equilibrium():
     flow_error = error / sum(published_flows.values())
 
     assert flow_error < 0.01
-    assert result.gap < 0.001
+    assert result.converged, f"stopped at max_iter with gap={result.gap:.2e}"
