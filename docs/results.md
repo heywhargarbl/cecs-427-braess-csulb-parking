@@ -45,7 +45,7 @@ page sweep (screenshots 09 and 10).
 At the peak preset the marginal-cost prices are $4.16 (campus permit) and $2.39 (Overflow permit).
 Total travel time is 4,326 hours at the real permit prices ($4.32 and $2.50), 4,333 hours at the
 marginal-cost prices and 4,267 hours at the social optimum. The real prices are already within
-about 1.4% of the optimum, and the marginal-cost prices are 0.2% worse than them (1.6% above the optimum). Structures
+about 1.4% of the optimum, and the marginal-cost prices are 0.2% worse than them (1.5% above the optimum). Structures
 and general lots share one permit, so their two marginal-cost prices are merged into one, and roads
 stay free. Both sets of prices are far better than no prices, which leave total time 35% above the
 optimum (5,750 hours).
