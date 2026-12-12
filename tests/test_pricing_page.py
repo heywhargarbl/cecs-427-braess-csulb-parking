@@ -19,7 +19,7 @@ def _slider(app, label):
 
 
 def _table(app):
-    return app.dataframe[0].value
+    return [d.value for d in app.dataframe if "Price ($)" in d.value.columns][0]
 
 
 def test_page_loads_with_chart_and_metrics():
@@ -76,10 +76,68 @@ def test_sweeping_overflow_alone_changes_less_than_the_campus_permit():
     assert campus.max() - campus.min() > overflow.max() - overflow.min()
 
 
-def test_marginal_cost_button_is_disabled_until_13_lands():
+def _button(app, label):
+    return [b for b in app.button if b.label == label][0]
+
+
+def _compare_table(app):
+    tables = [d.value for d in app.dataframe if "Total travel time (hours)" in d.value.columns]
+    return tables[0] if tables else None
+
+
+def _apply(app):
+    _button(app, "Apply the marginal-cost price and compare").click().run()
+    assert not app.exception
+    return app
+
+
+def test_comparison_is_hidden_until_the_button_is_clicked():
     app = _run()
 
-    assert app.button[0].disabled
+    assert not _button(app, "Apply the marginal-cost price and compare").disabled
+    assert _compare_table(app) is None
+
+
+def test_applying_marginal_cost_prices_sets_the_sliders():
+    app = _apply(_run())
+
+    campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
+    # flow-weighted between the structure ($3.92) and general ($4.38) prices
+    assert 3.9 <= campus.value <= 4.4
+    assert _slider(app, "Overflow permit").value == pytest.approx(2.39, abs=0.05)
+
+
+def test_comparison_shows_before_now_and_the_optimum():
+    app = _run()
+    # start unpriced: the real permit prices are already close to marginal cost,
+    # so there is little to improve from the preset
+    [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0].set_value(0.0)
+    [w for w in app.sidebar.slider if w.label == "Overflow permit"][0].set_value(0.0)
+    app.run()
+    table = _compare_table(_apply(app))
+
+    assert list(table[""]) == [
+        "Before (your earlier prices)",
+        "Now (current sliders)",
+        "Social optimum (benchmark)",
+    ]
+    total = table["Total travel time (hours)"]
+    before, now, optimum = total
+    # the optimum is the floor, and marginal-cost prices get close to it
+    assert optimum <= now
+    assert now < before
+    assert now == pytest.approx(optimum, rel=0.05)
+
+
+def test_undo_restores_the_earlier_prices():
+    app = _apply(_run())
+    _button(app, "Undo").click().run()
+
+    assert not app.exception
+    campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
+    assert campus.value == pytest.approx(4.32)
+    assert _slider(app, "Overflow permit").value == pytest.approx(2.5)
+    assert _compare_table(app) is None
 
 
 def test_metrics_match_the_main_page_at_peak_prices():
@@ -88,3 +146,12 @@ def test_metrics_match_the_main_page_at_peak_prices():
 
     assert values["Share driving at the current prices"] == "63%"
     assert values["Average trip time at the current prices"] == "23.2 min"
+
+
+def test_marginal_cost_prices_are_close_to_the_real_permit_prices_at_peak():
+    app = _apply(_run())
+    table = _compare_table(app)
+
+    # the preset's $4.32 / $2.50 are already within 2% of the optimum
+    before, now, optimum = table["Total travel time (hours)"]
+    assert before == pytest.approx(optimum, rel=0.02)

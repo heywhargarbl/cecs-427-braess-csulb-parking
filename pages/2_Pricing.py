@@ -2,13 +2,16 @@
 
 Owner: App and visualization role (uses analysis.price_sweep)
 
-Sweeps the price of one price group (or all campus lots) and charts the share
-of commuters who drive and the average trip time. The sweep is computed here
-with solver.solve for now; when analysis.price_sweep (#16) lands, replace
-`sweep` with it. The page expects a table with the columns
-`price`, `share_driving` (0-1) and `mean_trip_time` (minutes).
+Sweeps the campus permit price (structures and general lots share one permit)
+or the Overflow permit price with analysis.price_sweep, and charts the share of
+commuters who drive and the average trip time. The "apply the marginal-cost
+price" button sets the sliders to the prices from solver.marginal_cost_prices
+and compares before, after and the social optimum.
 
-TODO: the "apply marginal-cost price" button needs the price function from #13.
+The marginal-cost function returns one price per price group, so the page
+merges structures and general lots into one flow-weighted campus price itself
+(`marginal_cost`). When solver.marginal_cost_prices can merge groups (#38),
+use that instead.
 """
 
 from pathlib import Path
@@ -18,9 +21,10 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
+from parking_net.analysis import price_sweep
 from parking_net.network import load_network
 from parking_net.scenarios import PRESETS, scale_demand
-from parking_net.solver import solve
+from parking_net.solver import marginal_cost_prices, solve
 
 FOLDER = Path(__file__).parents[1] / "data" / "csulb"
 MAX_PRICE = 15.0  # CSULB daily permit is $15
@@ -38,41 +42,71 @@ def groups_of_csulb():
 
 @st.cache_data
 def sweep(scenarios, factor, fixed_prices, swept, value_of_time):
-    """Solve the user equilibrium at each price of the swept group(s).
+    """analysis.price_sweep over $0 to MAX_PRICE for the swept group(s).
 
     fixed_prices: ((group, price), ...) for the groups that stay put.
     swept: group names that all take the swept price.
-    Returns a table with columns price, share_driving, mean_trip_time.
+    Returns a table with columns price, drive_share (0-1), mean_trip_time
+    (minutes) and converged.
     """
-    G, demand = load_network(FOLDER, scenarios=scenarios)
-    demand = scale_demand(demand, factor)
-    rows = []
     steps = int(MAX_PRICE / STEP) + 1
-    for i in range(steps):
-        price = i * STEP
-        prices = {**dict(fixed_prices), **{g: price for g in swept}}
-        r = solve(G, demand, prices=prices, value_of_time=value_of_time)
-        rows.append(
-            {
-                "price": price,
-                "share_driving": r.drive_share,
-                "mean_trip_time": r.mean_trip_time,
-            }
-        )
-    return pd.DataFrame(rows)
+    return price_sweep(
+        str(FOLDER),
+        [i * STEP for i in range(steps)],
+        scenarios=scenarios,
+        demand_factor=factor,
+        groups=swept,
+        prices=dict(fixed_prices),
+        value_of_time=value_of_time,
+    )
 
 
 @st.cache_data
-def solve_at(scenarios, factor, prices, value_of_time):
-    """(share driving, average trip time) at one set of prices."""
+def solve_at(scenarios, factor, prices, value_of_time, mode="ue"):
+    """(share driving, average trip time, total travel time in minutes)."""
     G, demand = load_network(FOLDER, scenarios=scenarios)
     r = solve(
         G,
         scale_demand(demand, factor),
+        mode=mode,
         prices=dict(prices),
         value_of_time=value_of_time,
     )
-    return r.drive_share, r.mean_trip_time
+    return r.drive_share, r.mean_trip_time, r.total_time
+
+
+@st.cache_data
+def marginal_cost(scenarios, factor, value_of_time):
+    """Marginal-cost prices in the form the sliders use.
+
+    Returns {slider key: dollars per trip}: one "campus" price, the
+    flow-weighted mean of the structure and general prices (weights are the
+    social-optimum flows, the same weights marginal_cost_prices uses inside a
+    group), and each other group's own price.
+    """
+    G, demand = load_network(FOLDER, scenarios=scenarios)
+    demand = scale_demand(demand, factor)
+    so = solve(G, demand, mode="so")
+    per_group = marginal_cost_prices(G, demand, value_of_time=value_of_time, so=so)
+
+    flow = {}
+    for u, v, d in G.edges(data=True):
+        if d["price_group"]:
+            flow[d["price_group"]] = flow.get(d["price_group"], 0.0) + so.flows[(u, v)]
+
+    campus = [g for g in CAMPUS_GROUPS if g in per_group]
+    campus_flow = sum(flow[g] for g in campus)
+    prices = {}
+    if campus:
+        prices["campus"] = (
+            sum(per_group[g] * flow[g] for g in campus) / campus_flow
+            if campus_flow > 0
+            else 0.0
+        )
+    for g, price in per_group.items():
+        if g not in campus:
+            prices[g] = price
+    return prices
 
 
 def price_controls(groups):
@@ -92,6 +126,26 @@ def apply_preset(controls):
     preset = PRESETS[st.session_state["pricing_preset"]]
     for key, _, members in controls:
         st.session_state[f"pricing_price_{key}"] = float(preset["prices"].get(members[0], 0.0))
+    st.session_state.pop("pricing_before", None)
+
+
+def apply_marginal(new_prices):
+    """Put the marginal-cost prices on the sliders, keeping the old ones for Undo."""
+    st.session_state["pricing_before"] = {
+        k: st.session_state[f"pricing_price_{k}"] for k in new_prices
+    }
+    for key, price in new_prices.items():
+        st.session_state[f"pricing_price_{key}"] = min(MAX_PRICE, round(price, 2))
+
+
+def undo_marginal():
+    for key, price in st.session_state.pop("pricing_before").items():
+        st.session_state[f"pricing_price_{key}"] = price
+
+
+def by_group(controls, slider_prices):
+    """{price group: price} from {slider key: price}."""
+    return {g: slider_prices[key] for key, _, members in controls if key in slider_prices for g in members}
 
 
 controls = price_controls(groups_of_csulb())
@@ -153,7 +207,7 @@ fixed = tuple(sorted((g, p) for g, p in current.items() if g not in swept))
 
 scenarios = tuple(sorted(preset["scenarios"]))
 table = sweep(scenarios, preset["demand_factor"], fixed, swept, value_of_time)
-now_share, now_time = solve_at(
+now_share, now_time, now_total = solve_at(
     scenarios, preset["demand_factor"], tuple(sorted(current.items())), value_of_time
 )
 
@@ -168,7 +222,7 @@ fig = make_subplots(specs=[[{"secondary_y": True}]])
 fig.add_trace(
     go.Scatter(
         x=table["price"],
-        y=100 * table["share_driving"],
+        y=100 * table["drive_share"],
         name="Share driving (%)",
         mode="lines+markers",
     ),
@@ -195,18 +249,59 @@ st.caption(
     "keeps the price in the sidebar."
 )
 
+st.subheader("Marginal-cost prices")
+st.write(
+    "A marginal-cost price charges each driver the delay they add for "
+    "everyone else, at the social optimum. Applying it sets the sliders to "
+    "those prices."
+)
+mc = marginal_cost(scenarios, preset["demand_factor"], value_of_time)
+mc_text = ", ".join(f"{labels[k].split(' (')[0].lower()} ${p:.2f}" for k, p in mc.items())
 st.button(
     "Apply the marginal-cost price and compare",
-    disabled=True,
-    help="Coming soon: needs the marginal-cost price function (#13).",
+    on_click=apply_marginal,
+    args=(mc,),
+    help=f"Sets the sliders to: {mc_text}.",
 )
+
+before = st.session_state.get("pricing_before")
+if before:
+    factor = preset["demand_factor"]
+    b_share, b_time, b_total = solve_at(
+        scenarios, factor, tuple(sorted(by_group(controls, before).items())), value_of_time
+    )
+    o_share, o_time, o_total = solve_at(scenarios, factor, (), value_of_time, mode="so")
+    st.dataframe(
+        pd.DataFrame(
+            [
+                ("Before (your earlier prices)", b_share, b_time, b_total),
+                ("Now (current sliders)", now_share, now_time, now_total),
+                ("Social optimum (benchmark)", o_share, o_time, o_total),
+            ],
+            columns=["", "Share driving (%)", "Average trip time (min)", "Total travel time (hours)"],
+        ).assign(
+            **{
+                "Share driving (%)": lambda d: (100 * d["Share driving (%)"]).round(1),
+                "Average trip time (min)": lambda d: d["Average trip time (min)"].round(1),
+                "Total travel time (hours)": lambda d: (d["Total travel time (hours)"] / 60).round(0),
+            }
+        ),
+        hide_index=True,
+    )
+    st.caption(
+        "Marginal-cost prices charge only for parking, and roads stay free, so "
+        "the equilibrium gets close to the optimum but not all the way."
+    )
+    st.button("Undo", on_click=undo_marginal)
 
 with st.expander("Sweep table"):
     st.dataframe(
-        table.assign(share_driving=(100 * table["share_driving"]).round(1)).rename(
+        table.drop(columns="converged")
+        .assign(drive_share=(100 * table["drive_share"]).round(1))
+        .rename(
             columns={
                 "price": "Price ($)",
-                "share_driving": "Share driving (%)",
+                "drive_share": "Share driving (%)",
                 "mean_trip_time": "Average trip time (min)",
             }
         ),
