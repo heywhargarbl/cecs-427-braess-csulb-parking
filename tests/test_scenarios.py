@@ -57,6 +57,22 @@ def test_list_scenarios_none_in_dataset(tmp_path):
     assert list_scenarios(tmp_path) == []
 
 
+def test_list_scenarios_keeps_names_pandas_reads_as_missing(tmp_path):
+    # load_network reads these as plain text, so they must be listed too
+    (tmp_path / "edges.csv").write_text(
+        "source,target,type,t0,capacity,a,b,lot,price_group,scenario\n"
+        "A,B,linear,1,,0,,,,NA\n"
+        "B,C,linear,1,,0,,,,null\n"
+        "C,D,linear,1,,0,,,,\n"
+    )
+
+    assert list_scenarios(tmp_path) == ["NA", "null"]
+
+
+def test_peak_overflow_price_is_the_permit_spread_over_the_semester():
+    assert PRESETS["peak"]["prices"]["overflow"] == 2.5
+
+
 def test_list_scenarios_no_scenario_column(tmp_path):
     (tmp_path / "edges.csv").write_text("source,target,type,t0\nA,B,linear,1\n")
 
@@ -102,9 +118,9 @@ def test_presets_load_and_scale_csulb(name):
 
 
 def test_pass_price_per_trip():
-    # $259 over 15 weeks x 4 days = 60 trips; $150 over 5 weeks x 4 days = 20
+    # $259 and $150 both buy 15 weeks x 4 days = 60 trips
     assert pass_price_per_trip(259, 15) == 4.32
-    assert pass_price_per_trip(150, 5) == 7.5
+    assert pass_price_per_trip(150, 15) == 2.5
     assert pass_price_per_trip(100, 5, days_per_week=5) == 4.0
 
 
