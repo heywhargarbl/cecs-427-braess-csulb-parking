@@ -54,7 +54,7 @@ Each network is a folder with three CSV files: `nodes.csv`, `edges.csv` and `dem
 7th St south), 4 perimeter junctions, the South Campus Turnaround (Overflow shuttle stop),
 a `TRANSIT` node for people who don't drive, 8 lots as `<LOT>_in` / `<LOT>_park` pairs, and 4
 destination buildings (Library, Student Union, Engineering, Liberal Arts).
-`x, y` are a **schematic** layout (1 unit is about 130 m), not surveyed coordinates.
+`x, y` are a **schematic** layout (1 unit is about 130 m), not surveyed coordinates. They are for drawing only: the positions were spread out so labels do not overlap, and the walk times in `edges.csv` are computed from the original layout (`WALK_POS` in `scripts/build_csulb.py`), so moving a node here does not change results.
 
 **Lots.** Capacities are from the CSULB Master Plan parking inventory (as of June 30, 2020),
 except the Overflow Lot. G lots are grouped by where their driveways are.
@@ -148,7 +148,7 @@ which only recovers the a = 19, b = 4 they were generated from, so `edges.csv` k
 | Price per trip in `scenarios.PRESETS`: $259 / (15 weeks x 4 days) = $4.32; Overflow $150 / (15 weeks x 4 days) = $2.50 | permit prices above spread over days parked | **estimated** (assumes students park 4 days a week) |
 | Overflow Lot capacity (1,000) | team estimate; PTS gives no space count | **estimated** |
 | Search curve: t0 = 1.5 min empty, 30 min at capacity (a=19, b=4) | team default | **estimated**. `measurements/search_times.csv` holds 126 **synthetic** rows (observer `synthetic`) generated from this same curve with noise, so fitting them only recovers the assumption |
-| Walk times, lot to building | straight-line distance on the schematic layout at 80 m/min, plus 1 min to leave the lot | **estimated**. `measurements/walk_times.csv` repeats these values, labelled `synthetic` |
+| Walk times, lot to building | straight-line distance on the original schematic layout (`WALK_POS` in `scripts/build_csulb.py`) at 80 m/min, plus 1 min to leave the lot | **estimated**. `measurements/walk_times.csv` repeats these values, labelled `synthetic` |
 | Road t0 (1-5 min) and capacity (1,500-3,000 vehicles in the peak window) | team estimate; road a=0.15, b=4 is the standard BPR curve | **estimated** |
 | Shuttle 13.5 min (7.5 min average wait + about 6 min ride) | headway is official; ride time is an estimate | official + estimated |
 | Non-driving option: 30 min `alt` + 5 min walk | team assumption | **estimated** |
