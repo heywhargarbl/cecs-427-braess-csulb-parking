@@ -1,6 +1,7 @@
 # Data
 
-Each network is a folder with three CSV files. Headers are filled in; rows are not.
+Each network is a folder with three CSV files: `nodes.csv`, `edges.csv` and `demand.csv`
+(`sioux_falls/` is the exception; it uses the TNTP format).
 
 ## nodes.csv
 
