@@ -155,3 +155,12 @@ def test_marginal_cost_prices_are_close_to_the_real_permit_prices_at_peak():
     # the preset's $4.32 / $2.50 are already within 2% of the optimum
     before, now, optimum = table["Total travel time (hours)"]
     assert before == pytest.approx(optimum, rel=0.02)
+
+
+def test_applying_twice_still_undoes_to_the_original_prices():
+    app = _apply(_run())
+    _apply(app)
+    _button(app, "Undo").click().run()
+
+    campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
+    assert campus.value == pytest.approx(4.32)

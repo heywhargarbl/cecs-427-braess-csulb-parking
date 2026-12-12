@@ -131,9 +131,11 @@ def apply_preset(controls):
 
 def apply_marginal(new_prices):
     """Put the marginal-cost prices on the sliders, keeping the old ones for Undo."""
-    st.session_state["pricing_before"] = {
-        k: st.session_state[f"pricing_price_{k}"] for k in new_prices
-    }
+    # a second click keeps the first "before", so Undo still returns to it
+    if "pricing_before" not in st.session_state:
+        st.session_state["pricing_before"] = {
+            k: st.session_state[f"pricing_price_{k}"] for k in new_prices
+        }
     for key, price in new_prices.items():
         st.session_state[f"pricing_price_{key}"] = min(MAX_PRICE, round(price, 2))
 
@@ -145,7 +147,12 @@ def undo_marginal():
 
 def by_group(controls, slider_prices):
     """{price group: price} from {slider key: price}."""
-    return {g: slider_prices[key] for key, _, members in controls if key in slider_prices for g in members}
+    return {
+        g: slider_prices[key]
+        for key, _, members in controls
+        if key in slider_prices
+        for g in members
+    }
 
 
 controls = price_controls(groups_of_csulb())
