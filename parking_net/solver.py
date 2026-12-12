@@ -213,3 +213,53 @@ def price_of_anarchy(G, demand, **kwargs):
     if so.total_time == 0:
         return 1.0
     return ue.total_time / so.total_time
+
+
+def marginal_cost_prices(G, demand, value_of_time=0.25, so=None, **solve_kwargs):
+    """{price_group: dollars} that charge each driver the delay they add to
+    others.
+
+    Price per group = flow-weighted mean of x * t'(x) over the group's edges at
+    the social optimum, in dollars via value_of_time. Second-best: roads stay
+    unpriced and a group shares one price, so the priced UE moves toward the SO
+    but may not reach it on CSULB.
+
+    Args:
+        G, demand: from network.load_network
+        value_of_time: dollars per minute
+        so: optional SolveResult from solve(mode="so") to skip re-solving
+        **solve_kwargs: passed to solve when so is None (max_iter, tol)
+
+    Returns:
+        {price_group: dollars per trip} for every price group in G; 0.0 if the
+        group carries no flow at the optimum, {} if G has no price groups.
+        Same shape as solve's `prices`, so pass it straight back in:
+            solve(G, demand, prices=marginal_cost_prices(G, demand)).
+
+    """
+    if value_of_time <= 0:
+        raise ValueError(f"value_of_time must be > 0, got {value_of_time!r}")
+    if so is None:
+        so = solve(G, demand, mode="so", **solve_kwargs)
+
+    weighted = defaultdict(float)
+    total = defaultdict(float)
+
+    # per-edge delay (minutes) for priced edges, only at SO flows
+    for u, v, data in G.edges(data=True):
+        group = data.get("price_group")
+        if not group:
+            continue
+        x = so.flows[(u, v)]
+        # minutes added to everyone else on this edge, excluding driver
+        delay = x * edge_time_derivative(data, x)
+
+        weighted[group] += x * delay
+        total[group] += x
+
+    minutes = {
+        g: weighted[g] / total[g] if total[g] > 0 else 0.0
+        for g in total
+    }
+
+    return {g: m * value_of_time for g, m in minutes.items()}
