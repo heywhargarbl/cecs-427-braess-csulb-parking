@@ -215,19 +215,31 @@ def price_of_anarchy(G, demand, **kwargs):
     return ue.total_time / so.total_time
 
 
-def marginal_cost_prices(G, demand, value_of_time=0.25, so=None, **solve_kwargs):
+def marginal_cost_prices(
+    G, demand, value_of_time=0.25, so=None, merge=(), **solve_kwargs
+):
     """{price_group: dollars} that charge each driver the delay they add to
     others.
 
     Price per group = flow-weighted mean of x * t'(x) over the group's edges at
     the social optimum, in dollars via value_of_time. Second-best: roads stay
     unpriced and a group shares one price, so the priced UE moves toward the SO
-    and lands within ~2% of it at CSULB peak.
+    and lands within ~2% of it at CSULB peak with separate group prices, ~1.5%
+    with structure and general sharing one permit price.
+
+    Groups sold under one permit can share a price via `merge`. The shared price
+    pools the groups' edges: sum of x * delay / sum of x across all of them,
+    not the mean of the separate group prices. At CSULB, structures and general
+    lots share the semester permit; the Overflow Lot has its own cheaper permit
+    and keeps its own price:
+        marginal_cost_prices(G, demand, merge=[{"structure", "general"}])
 
     Args:
         G, demand: from network.load_network
         value_of_time: dollars per minute
         so: optional SolveResult from solve(mode="so") to skip re-solving
+        merge: sets of price groups that share one price; groups not listed
+            keep their own. Each group may appear in at most one set.
         **solve_kwargs: passed to solve when so is None (max_iter, tol)
 
     Returns:
@@ -236,9 +248,28 @@ def marginal_cost_prices(G, demand, value_of_time=0.25, so=None, **solve_kwargs)
         Same shape as solve's `prices`, so pass it straight back in:
             solve(G, demand, prices=marginal_cost_prices(G, demand)).
 
+    Raises:
+        ValueError: value_of_time <= 0; a merge set is empty, names a group
+            not in G, or shares a group with another set.
     """
     if value_of_time <= 0:
         raise ValueError(f"value_of_time must be > 0, got {value_of_time!r}")
+
+    # check merge before solving
+    merge = [set(s) for s in merge]
+    groups = {d.get("price_group") for _, _, d in G.edges(data=True)} - {None, ""}
+    seen = set()
+    for s in merge:
+        if not s:
+            raise ValueError("empty set in merge")
+        unknown = s - groups
+        if unknown:
+            raise ValueError(f"unknown price group(s) in merge: {sorted(unknown)}")
+        dup = s & seen
+        if dup:
+            raise ValueError(f"group(s) in more than one merge set: {sorted(dup)}")
+        seen |= s
+
     if so is None:
         so = solve(G, demand, mode="so", **solve_kwargs)
 
@@ -261,5 +292,12 @@ def marginal_cost_prices(G, demand, value_of_time=0.25, so=None, **solve_kwargs)
         g: weighted[g] / total[g] if total[g] > 0 else 0.0
         for g in total
     }
+    # shared permit: one flow-weighted price across each merged set
+    for merged in merge:
+        pooled_delay = sum(weighted[g] for g in merged)
+        pooled_flow = sum(total[g] for g in merged)
+        shared = pooled_delay / pooled_flow if pooled_flow > 0 else 0.0
+        for g in merged:
+            minutes[g] = shared
 
     return {g: m * value_of_time for g, m in minutes.items()}
