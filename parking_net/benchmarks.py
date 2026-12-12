@@ -2,6 +2,8 @@
 
 Owner: Validation role
 
+Convert both into the same graph/demand format as network.load_network.
+
 Source: Transportation Networks, Sioux Falls Benchmark
 """
 
@@ -36,6 +38,7 @@ def load_tntp(net_file, trips_file):
             type="road",
             capacity=float(values[2]),
             t0=float(values[4]),
+            # TNTP B -> our a, TNTP Power -> our b
             a=float(values[5]),
             b=float(values[6]),
             lot=None,
