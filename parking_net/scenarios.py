@@ -18,8 +18,10 @@ import pandas as pd
 DAYS_PER_WEEK = 4
 SEMESTER_PASS = 259  # student permit, structures and general lots
 SEMESTER_WEEKS = 15
-OVERFLOW_PASS = 150  # Overflow Lot permit, valid for its first 5 weeks
-OVERFLOW_WEEKS = 5
+# Overflow permit: valid at the Overflow Lot Aug 24 - Sep 24, then on campus as
+# a regular student permit until the semester ends, so it buys the same 15
+# weeks as the $259 permit.
+OVERFLOW_PASS = 150
 
 
 def pass_price_per_trip(pass_price, weeks, days_per_week=DAYS_PER_WEEK):
@@ -30,7 +32,7 @@ def pass_price_per_trip(pass_price, weeks, days_per_week=DAYS_PER_WEEK):
 PEAK_PRICES = {
     "structure": pass_price_per_trip(SEMESTER_PASS, SEMESTER_WEEKS),  # 4.32
     "general": pass_price_per_trip(SEMESTER_PASS, SEMESTER_WEEKS),  # 4.32
-    "overflow": pass_price_per_trip(OVERFLOW_PASS, OVERFLOW_WEEKS),  # 7.50
+    "overflow": pass_price_per_trip(OVERFLOW_PASS, SEMESTER_WEEKS),  # 2.50
 }
 
 PRESETS = {
@@ -69,7 +71,11 @@ def list_scenarios(folder):
     These are the names load_network accepts in `scenarios=`. A dataset with
     no scenario edges (or no `scenario` column) gives [].
     """
-    edges = pd.read_csv(Path(folder) / "edges.csv")
+    # same reading rules as load_network, so a scenario named "NA" or "null"
+    # is listed here exactly when load_network can use it
+    edges = pd.read_csv(
+        Path(folder) / "edges.csv", keep_default_na=False, na_values=[""], dtype=str
+    )
     if "scenario" not in edges.columns:
         return []
     names = edges["scenario"].dropna().astype(str).str.strip()
