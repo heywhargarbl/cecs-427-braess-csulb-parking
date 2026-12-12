@@ -27,12 +27,15 @@ class SolveResult:
     drive_share: float | None = (None)
 
 
-def _edge_cost(edge, flow, mode):
-    """Cost traveller sees on one edge: own time (UE) or marginal cost (SO)"""
-    # TODO: add price/value_of_time to parking_edges
+def _edge_cost(edge, flow, mode, price_min=0.0):
+    """Cost traveller sees on one edge: own time (UE) or marginal cost (SO)
+
+    UE: own time + parking price. SO: marginal time cost; prices are money
+    transfers, not lost time, so actual social optimum ignores.
+    """
     t = edge_time(edge, flow)
     if mode == "ue":
-        return t
+        return t + price_min
     if mode == "so":
         return t + flow * edge_time_derivative(edge, flow)
     raise ValueError(f"unknown mode {mode!r}, expected 'ue' or 'so'")
@@ -51,6 +54,15 @@ def _weight(costs):
     return lambda u, v, _data: costs[(u, v)]
 
 
+def _costs(G, flows, mode, price_min=None):
+    """{(u,v): cost} at the given flows for Dijkstra and the gap."""
+    price_min = price_min or {}
+    return {
+        (u, v): _edge_cost(data, flows[(u, v)], mode, price_min.get((u, v), 0.0))
+        for u, v, data in G.edges(data=True)
+    }
+
+
 def _all_or_nothing(G, demand, costs):
     """Put every trip on its curr shortest path. Returns target flows y."""
     y = {e: 0.0 for e in G.edges}
@@ -66,6 +78,28 @@ def _all_or_nothing(G, demand, costs):
             for u, v in zip(path, path[1:]):
                 y[(u, v)] += trips
     return y
+
+
+def _edge_price_minutes(G, prices, value_of_time):
+    """{(u, v): price in minutes} for every edge; 0 where no price applies."""
+    price_min = {e: 0.0 for e in G.edges}
+    if not prices:  # None or {} -> no price_min
+        return price_min
+    if value_of_time <= 0:
+        raise ValueError(f"value_of_time must be > 0, got {value_of_time!r}")
+
+    groups = {data.get("price_group") for _, _, data in G.edges(data=True)}
+    unknown = set(prices) - groups
+    if unknown:
+        raise ValueError(
+            f"unknown price group(s) {sorted(unknown)}; network has {sorted(g for g in groups if g)}"
+        )
+
+    for u, v, data in G.edges(data=True):
+        group = data.get("price_group")
+        if group in prices:
+            price_min[(u, v)] = prices[group] / value_of_time
+    return price_min
 
 
 def solve(
@@ -87,6 +121,8 @@ def solve(
         total travel time, average trip time, share of trips that drive,
         number of iterations, final gap.
     """
+    price_min = _edge_price_minutes(G, prices, value_of_time)
+
     # start with zero flow on every edge
     flows = {e: 0.0 for e in G.edges}
     k, gap = 0, float("inf")
@@ -94,10 +130,7 @@ def solve(
     # send every trip on its curr shortest -> target flows (Dijkstra)
     for k in range(1, max_iter + 1):
         # set each edge weight to curr cost
-        costs = {
-            (u, v): _edge_cost(data, flows[(u, v)], mode)
-            for u, v, data in G.edges(data=True)
-        }
+        costs = _costs(G, flows, mode, price_min)
         target = _all_or_nothing(G, demand, costs)
 
         # move flows to a step of 1/k -> target
@@ -105,7 +138,7 @@ def solve(
         for e in flows:
             flows[e] += step * (target[e] - flows[e])
         # stop when gap < tol
-        gap = relative_gap(G, demand, flows, mode)
+        gap = relative_gap(G, demand, flows, mode, price_min)
         if gap < tol:
             break
 
@@ -128,15 +161,12 @@ def solve(
     )
 
 
-def relative_gap(G, demand, flows, mode="ue"):
+def relative_gap(G, demand, flows, mode="ue", price_min=None):
     """(total cost now - total cost if everyone used a shortest path) / total cost now.
 
     0 means a perfect equilibrium.
     """
-    costs = {
-        (u, v): _edge_cost(data, flows[(u, v)], mode)
-        for u, v, data in G.edges(data=True)
-    }
+    costs = _costs(G, flows, mode, price_min)
 
     # what everyone actually spends at these flows
     total_cost = sum(flows[e] * costs[e] for e in G.edges)
