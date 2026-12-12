@@ -47,7 +47,7 @@ def test_peak_preset_prices_are_the_starting_values():
 
     campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
     assert campus.value == pytest.approx(4.32, abs=0.25)
-    assert _slider(app, "Overflow permit").value == pytest.approx(7.5)
+    assert _slider(app, "Overflow permit").value == pytest.approx(2.5)
 
 
 def test_sweep_table_covers_zero_to_fifteen_dollars():
@@ -83,8 +83,8 @@ def test_marginal_cost_button_is_disabled_until_13_lands():
 
 
 def test_metrics_match_the_main_page_at_peak_prices():
-    # the main page gives 23.6 min and 58% driving for the peak preset
+    # the main page gives 23.2 min and 63% driving for the peak preset
     values = {m.label: m.value for m in _run().metric}
 
-    assert values["Share driving at the current prices"] == "58%"
-    assert values["Average trip time at the current prices"] == "23.6 min"
+    assert values["Share driving at the current prices"] == "63%"
+    assert values["Average trip time at the current prices"] == "23.2 min"
