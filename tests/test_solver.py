@@ -204,7 +204,7 @@ def test_edge_price_minutes_bad_value_of_time_raises(priced, vot):
         _edge_price_minutes(G, {"lot": 2}, vot)
 
 
-def test_price_lowers_during_driving(priced):
+def test_price_lowers_driving(priced):
     G, demand = priced
     # $2 at $0.25/min = 8 min: 18 + 0.01x = 30 -> x = 1200 drive
     free = solve(G, demand)
@@ -219,7 +219,7 @@ def test_reported_times_exclude_prices(priced):
     G, demand = priced
     paid = solve(G, demand, prices={"lot": 2})
 
-    # time on O->P is 10 + 0.01 J** 1200 = 22, not 30
+    # time on O->P is 10 + 0.01 * 1200 = 22, not 30
     assert paid.edge_times[("O", "P")] == pytest.approx(22, rel=1e-2)
 
 def test_so_ignores_prices(priced):
@@ -228,3 +228,17 @@ def test_so_ignores_prices(priced):
     b = solve(G, demand, mode="so", prices={"lot": 2})
 
     assert a.flows == pytest.approx(b.flows)
+
+
+def test_drive_share_from_alt_flow(priced):
+    G, demand = priced
+    free = solve(G, demand)
+    paid = solve(G, demand, prices={"lot": 2})
+
+    assert free.drive_share == pytest.approx(2000 / 3000, rel=1e-2)
+    assert paid.drive_share == pytest.approx(1200 / 3000, rel=1e-2)
+
+
+def test_drive_share_none_without_alt_edges(braess):
+    G, demand = braess
+    assert solve(G, demand).drive_share is None

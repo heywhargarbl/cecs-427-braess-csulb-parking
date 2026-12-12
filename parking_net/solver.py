@@ -23,8 +23,7 @@ class SolveResult:
     iterations: int
     gap: float
     converged: bool = False  # False if max_iter was reached before gap < tol
-    # TODO: set once alt edges exists (Pricing page will need it)
-    drive_share: float | None = (None)
+    drive_share: float | None = None
 
 
 def _edge_cost(edge, flow, mode, price_min=0.0):
@@ -52,6 +51,19 @@ def _group_by_origin(demand):
 def _weight(costs):
     """Dijkstra weight func that reads edge costs from 'costs'."""
     return lambda u, v, _data: costs[(u, v)]
+
+
+def _drive_share(G, flows, total_trips):
+    """Share of trips that don't take an alt edge. None if no alt edges exist.
+
+    Assumes each non-driving trip uses exactly one alt edge
+    (CSULB: ENT_* -> TRANSIT is alt, TRANSIT -> building is walk).
+    """
+    alt = [(u, v) for u, v, t in G.edges(data="type") if t == "alt"]
+    if not alt or not total_trips:
+        return None
+
+    return 1.0 - sum(flows[e] for e in alt) / total_trips
 
 
 def _costs(G, flows, mode, price_min=None):
@@ -158,6 +170,7 @@ def solve(
         iterations=k,
         gap=gap,
         converged=gap < tol,
+        drive_share=_drive_share(G, flows, total_trips)
     )
 
 
