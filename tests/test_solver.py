@@ -144,3 +144,18 @@ def test_drive_or_alternative_settles_at_alt_cost():
     assert result.flows[("A", "P")] == pytest.approx(3000, abs=10)
     assert result.flows[("A", "B")] == pytest.approx(2000, abs=10)
     assert result.mean_trip_time == pytest.approx(40, abs=0.1)
+
+
+def test_converged_true_at_solution(braess):
+    G, demand = braess
+
+    assert solve(G, demand).converged
+
+
+def test_converged_false_when_max_iter_hit(braess_shortcut):
+    G, demand = braess_shortcut
+
+    result = solve(G, demand, mode="so", max_iter=2)
+
+    assert result.iterations == 2
+    assert not result.converged
