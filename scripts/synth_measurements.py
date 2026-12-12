@@ -26,11 +26,11 @@ for lot, (f0, f1) in RAMP.items():
             occ = min(1.0, max(0.0, f0 + (f1 - f0) * minute / 120 + day_shift))
             t = 1.5 * (1 + 19 * occ ** 4) * math.exp(rng.gauss(0, 0.25))
             hh, mm = divmod(9 * 60 + minute, 60)
-            rows.append([lot, day, f"{hh:02d}:{mm:02d}", round(t * 2) / 2, "synthetic",
-                         f"SYNTHETIC (not observed): default curve + noise; assumed occupancy {occ:.2f}"])
+            rows.append([lot, day, f"{hh:02d}:{mm:02d}", f"{occ:.2f}", round(t * 2) / 2, "synthetic",
+                         "SYNTHETIC (not observed): default curve + noise; occupancy is assumed"])
 with open(root / "search_times.csv", "w", newline="") as f:
     w = csv.writer(f, lineterminator="\n")
-    w.writerow(["lot", "date", "arrival_time", "minutes_to_park", "observer", "notes"])
+    w.writerow(["lot", "date", "arrival_time", "occupancy", "minutes_to_park", "observer", "notes"])
     w.writerows(rows)
 
 walks = []
