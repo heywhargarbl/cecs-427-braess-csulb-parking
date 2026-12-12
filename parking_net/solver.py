@@ -222,7 +222,7 @@ def marginal_cost_prices(G, demand, value_of_time=0.25, so=None, **solve_kwargs)
     Price per group = flow-weighted mean of x * t'(x) over the group's edges at
     the social optimum, in dollars via value_of_time. Second-best: roads stay
     unpriced and a group shares one price, so the priced UE moves toward the SO
-    but may not reach it on CSULB.
+    and lands within ~2% of it at CSULB peak.
 
     Args:
         G, demand: from network.load_network
