@@ -15,38 +15,56 @@ out = Path(sys.argv[1] if len(sys.argv) > 1 else "data/csulb")
 
 nodes = [
     # id, type, label, x, y
-    ("ENT_ATH", "entrance", "Atherton St entrance (north)", 4, 11),
-    ("ENT_PV", "entrance", "Palo Verde Ave entrance (east)", 11, 7),
-    ("ENT_BEL", "entrance", "Bellflower Blvd entrance (west)", -1, 5),
-    ("ENT_7TH", "entrance", "7th St entrance (south)", 6, -1),
-    ("J_ATH", "intersection", "Atherton St / Merriam Way", 4, 10),
+    ("ENT_ATH", "entrance", "Atherton St entrance (north)", 4, 11.5),
+    ("ENT_PV", "entrance", "Palo Verde Ave entrance (east)", 11, 7.8),
+    ("ENT_BEL", "entrance", "Bellflower Blvd entrance (west)", -1, 6.1),
+    ("ENT_7TH", "entrance", "7th St entrance (south)", 6, -0.6),
+    ("J_ATH", "intersection", "Atherton St / Merriam Way", 4, 10.7),
     ("J_PV", "intersection", "Palo Verde Ave campus signal", 10, 7),
-    ("J_BEL", "intersection", "Bellflower Blvd / State University Dr", 0, 5),
-    ("J_7TH", "intersection", "7th St / East Campus Dr", 6, 0),
-    ("TURNAROUND", "intersection", "South Campus Turnaround (shuttle stop)", 5, 1),
-    ("TRANSIT", "intersection", "Non-driving arrival (bus / bike / carpool drop-off)", 2.5, 0),
-    ("PS1_in", "lot_entry", "Pyramid Structure (PS1) entry", 3.5, 9.3),
-    ("PS1_park", "lot_parked", "Pyramid Structure (PS1) parked", 3.5, 8.5),
-    ("G11_in", "lot_entry", "Lot G11 entry", 5.5, 9.3),
-    ("G11_park", "lot_parked", "Lot G11 parked", 5.5, 8.5),
-    ("PS3_in", "lot_entry", "Palo Verde North Structure (PS3) entry", 9.3, 8),
-    ("PS3_park", "lot_parked", "Palo Verde North Structure (PS3) parked", 8.5, 8),
-    ("PS2_in", "lot_entry", "Palo Verde South Structure (PS2) entry", 9.3, 6),
-    ("PS2_park", "lot_parked", "Palo Verde South Structure (PS2) parked", 8.5, 6),
-    ("GNW_in", "lot_entry", "North-west G lots (G6-G10) entry", 1.5, 8.5),
-    ("GNW_park", "lot_parked", "North-west G lots (G6-G10) parked", 2.3, 7.8),
-    ("GW_in", "lot_entry", "West G lots (G1-G5) entry", 0.7, 4),
-    ("GW_park", "lot_parked", "West G lots (G1-G5) parked", 1.5, 4),
-    ("GE_in", "lot_entry", "East G lots (G12-G14) entry", 9.3, 9.5),
-    ("GE_park", "lot_parked", "East G lots (G12-G14) parked", 8.5, 9.5),
-    ("OVF_in", "lot_entry", "Overflow Lot (off campus) entry", 8, -2.5),
+    ("J_BEL", "intersection", "Bellflower Blvd / State University Dr", 0, 5.3),
+    ("J_7TH", "intersection", "7th St / East Campus Dr", 6, 0.6),
+    ("TURNAROUND", "intersection", "South Campus Turnaround (shuttle stop)", 5, 1.4),
+    ("TRANSIT", "intersection", "Non-driving arrival (bus / bike / carpool drop-off)", 2.5, 0.2),
+    ("PS1_in", "lot_entry", "Pyramid Structure (PS1) entry", 3.5, 9.9),
+    ("PS1_park", "lot_parked", "Pyramid Structure (PS1) parked", 3.5, 9.1),
+    ("G11_in", "lot_entry", "Lot G11 entry", 5.5, 10.3),
+    ("G11_park", "lot_parked", "Lot G11 parked", 5.5, 8.7),
+    ("PS3_in", "lot_entry", "Palo Verde North Structure (PS3) entry", 9.3, 9),
+    ("PS3_park", "lot_parked", "Palo Verde North Structure (PS3) parked", 8.5, 8.2),
+    ("PS2_in", "lot_entry", "Palo Verde South Structure (PS2) entry", 9.3, 6.2),
+    ("PS2_park", "lot_parked", "Palo Verde South Structure (PS2) parked", 8.5, 5.4),
+    ("GNW_in", "lot_entry", "North-west G lots (G6-G10) entry", 1.5, 8.3),
+    ("GNW_park", "lot_parked", "North-west G lots (G6-G10) parked", 2.3, 7.5),
+    ("GW_in", "lot_entry", "West G lots (G1-G5) entry", 0.7, 4.5),
+    ("GW_park", "lot_parked", "West G lots (G1-G5) parked", 1.5, 3.9),
+    ("GE_in", "lot_entry", "East G lots (G12-G14) entry", 9.3, 10.7),
+    ("GE_park", "lot_parked", "East G lots (G12-G14) parked", 8.5, 9.8),
+    ("OVF_in", "lot_entry", "Overflow Lot (off campus) entry", 8, -1.7),
     ("OVF_park", "lot_parked", "Overflow Lot (off campus) parked", 9, -2.5),
-    ("LIB", "building", "University Library", 3.5, 5.5),
-    ("USU", "building", "University Student Union", 5, 4.5),
-    ("ECS", "building", "Engineering (ECS / VEC)", 6.5, 3),
-    ("LA", "building", "Liberal Arts", 3, 3),
+    ("LIB", "building", "University Library", 3.5, 5.9),
+    ("USU", "building", "University Student Union", 5, 4.9),
+    ("ECS", "building", "Engineering (ECS / VEC)", 6.5, 3.4),
+    ("LA", "building", "Liberal Arts", 3, 3.1),
 ]
 pos = {n[0]: (n[3], n[4]) for n in nodes}
+# Walk times are measured on the original schematic geometry. The drawing
+# positions in `nodes` were spread out so labels do not overlap, which would
+# otherwise change these distances.
+WALK_POS = {
+    "TURNAROUND": (5, 1),
+    "PS1_park": (3.5, 8.5),
+    "G11_park": (5.5, 8.5),
+    "PS3_park": (8.5, 8),
+    "PS2_park": (8.5, 6),
+    "GNW_park": (2.3, 7.8),
+    "GW_park": (1.5, 4),
+    "GE_park": (8.5, 9.5),
+    "OVF_park": (9, -2.5),
+    "LIB": (3.5, 5.5),
+    "USU": (5, 4.5),
+    "ECS": (6.5, 3),
+    "LA": (3, 3),
+}
 # capacities: CSULB Master Plan Update 2035, parking inventory as of 2020-06-30 (p. 156)
 lots = {  # lot id: (capacity, price_group)
     "PS1": (2729, "structure"),
@@ -89,7 +107,7 @@ for lot, (cap, group) in lots.items():
     edges.append((f"{lot}_in", f"{lot}_park", "search", 1.5, cap, "", "", lot, group, ""))
 
 def walk_min(a, b):
-    d = math.dist(pos[a], pos[b]) * 130  # metres
+    d = math.dist(WALK_POS[a], WALK_POS[b]) * 130  # metres
     return round((1 + d / 80) * 2) / 2  # 1 min to leave the lot + 80 m/min, nearest 0.5
 
 for lot in lots:

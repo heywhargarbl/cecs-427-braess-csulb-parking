@@ -208,7 +208,11 @@ col2.metric(
 col3.metric(
     "Price of anarchy",
     f"{poa:.2f}",
-    help="Selfish total time / best possible total time. 1.00 means no loss.",
+    help=(
+        "Equilibrium total time at the current prices / best possible total "
+        "time (which ignores prices). 1.00 means no loss. With no prices set "
+        "this is the textbook value."
+    ),
 )
 col4.metric(
     "Share driving",
