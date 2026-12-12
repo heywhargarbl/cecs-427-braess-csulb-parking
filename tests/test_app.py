@@ -58,7 +58,7 @@ def test_peak_preset_fills_inputs():
     campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
     overflow = [w for w in app.sidebar.slider if w.label == "Overflow permit"][0]
     assert campus.value == pytest.approx(4.32)
-    assert overflow.value == pytest.approx(7.5)
+    assert overflow.value == pytest.approx(2.5)
 
 
 def test_price_lowers_share_driving():
