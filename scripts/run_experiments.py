@@ -2,10 +2,112 @@
 
 Owner: Validation role
 Run:   uv run python scripts/run_experiments.py
-
-TODO: call the functions in parking_net.analysis and write CSV tables and
-charts used in the report and slides.
 """
 
+from pathlib import Path
+import matplotlib
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
+from parking_net.analysis import braess_check, price_sweep, sensitivity
+
+
+def main():
+    results_folder = Path("results")
+    results_folder.mkdir(exist_ok=True)
+
+    braess_results = braess_check("data/braess", "shortcut")
+    braess_results.to_csv(
+        results_folder / "braess_results.csv", index=False
+    )
+
+    parking_prices = [0, 2, 4, 6, 8, 10]
+
+    price_results = price_sweep("data/csulb", parking_prices)
+    price_results.to_csv(
+        results_folder / "price_results.csv", index=False
+    )
+
+    sensitivity_results = sensitivity(
+        "data/csulb",
+        prices={
+            "structure": 4,
+            "general": 4,
+            "overflow": 4,
+        }
+    )
+
+    sensitivity_results.to_csv(
+        results_folder / "sensitivity_results.csv", index=False
+    )
+
+    plt.bar(
+        braess_results["scenario"],
+        braess_results["mean_trip_time"]
+    )
+    plt.title("Braess Paradox")
+    plt.xlabel("Shortcut scenario")
+    plt.ylabel("Average trip time (minutes)")
+    plt.tight_layout()
+    plt.savefig(results_folder / "braess_chart.png", dpi=200)
+    plt.close()
+
+    plt.plot(
+        price_results["price"],
+        price_results["drive_share"] * 100,
+        marker="o"
+    )
+    plt.title("Parking Price vs Driving Share")
+    plt.xlabel("Parking price ($)")
+    plt.ylabel("Driving share (%)")
+    plt.tight_layout()
+    plt.savefig(results_folder / "driving_share_chart.png", dpi=200)
+    plt.close()
+
+    plt.plot(
+        price_results["price"],
+        price_results["mean_trip_time"],
+        marker="o"
+    )
+    plt.title("Parking Price vs Average Trip Time")
+    plt.xlabel("Parking price ($)")
+    plt.ylabel("Average trip time (minutes)")
+    plt.tight_layout()
+    plt.savefig(results_folder / "trip_time_chart.png", dpi=200)
+    plt.close()
+
+    for experiment in sensitivity_results["experiment"].unique():
+
+        experiment_data = sensitivity_results[
+            sensitivity_results["experiment"] == experiment
+        ]
+
+        plt.plot(
+            experiment_data["value"],
+            experiment_data["mean_trip_time"],
+            marker="o"
+        )
+        plt.title(f"Sensitivity: {experiment}")
+        plt.xlabel(experiment)
+        plt.ylabel("Average trip time (minutes)")
+        plt.tight_layout()
+        plt.savefig(
+            results_folder / f"{experiment}_chart.png",
+            dpi=200
+        )
+        plt.close()
+
+    print("Braess results:")
+    print(braess_results)
+
+    print("\nPrice sweep results:")
+    print(price_results)
+
+    print("\nSensitivity results:")
+    print(sensitivity_results)
+
+    print("\nAll results and charts saved to results/")
+
+
 if __name__ == "__main__":
-    raise SystemExit("TODO: not written yet")
+    main()
