@@ -8,10 +8,8 @@ commuters who drive and the average trip time. The "apply the marginal-cost
 price" button sets the sliders to the prices from solver.marginal_cost_prices
 and compares before, after and the social optimum.
 
-The marginal-cost function returns one price per price group, so the page
-merges structures and general lots into one flow-weighted campus price itself
-(`marginal_cost`). When solver.marginal_cost_prices can merge groups (#38),
-use that instead.
+Structures and general lots sell under one permit, so the marginal-cost prices
+are computed with marginal_cost_prices(..., merge=[{"structure", "general"}]).
 """
 
 from pathlib import Path
@@ -79,33 +77,22 @@ def solve_at(scenarios, factor, prices, value_of_time, mode="ue"):
 def marginal_cost(scenarios, factor, value_of_time):
     """Marginal-cost prices in the form the sliders use.
 
-    Returns {slider key: dollars per trip}: one "campus" price, the
-    flow-weighted mean of the structure and general prices (weights are the
-    social-optimum flows, the same weights marginal_cost_prices uses inside a
-    group), and each other group's own price.
+    Returns {slider key: dollars per trip}: one "campus" price shared by the
+    structures and general lots (they sell under one permit), and each other
+    group's own price.
     """
     G, demand = load_network(FOLDER, scenarios=scenarios)
-    demand = scale_demand(demand, factor)
-    so = solve(G, demand, mode="so")
-    per_group = marginal_cost_prices(G, demand, value_of_time=value_of_time, so=so)
-
-    flow = {}
-    for u, v, d in G.edges(data=True):
-        if d["price_group"]:
-            flow[d["price_group"]] = flow.get(d["price_group"], 0.0) + so.flows[(u, v)]
-
-    campus = [g for g in CAMPUS_GROUPS if g in per_group]
-    campus_flow = sum(flow[g] for g in campus)
-    prices = {}
+    groups = {d["price_group"] for _, _, d in G.edges(data=True) if d["price_group"]}
+    campus = [g for g in CAMPUS_GROUPS if g in groups]
+    per_group = marginal_cost_prices(
+        G,
+        scale_demand(demand, factor),
+        value_of_time=value_of_time,
+        merge=[set(campus)] if campus else (),
+    )
+    prices = {g: p for g, p in per_group.items() if g not in campus}
     if campus:
-        prices["campus"] = (
-            sum(per_group[g] * flow[g] for g in campus) / campus_flow
-            if campus_flow > 0
-            else 0.0
-        )
-    for g, price in per_group.items():
-        if g not in campus:
-            prices[g] = price
+        prices["campus"] = per_group[campus[0]]
     return prices
 
 

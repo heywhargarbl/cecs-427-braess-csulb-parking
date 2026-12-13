@@ -103,8 +103,8 @@ def test_applying_marginal_cost_prices_sets_the_sliders():
     app = _apply(_run())
 
     campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
-    # flow-weighted between the structure ($3.92) and general ($4.38) prices
-    assert 3.9 <= campus.value <= 4.4
+    # the shared campus price from marginal_cost_prices(merge=...) at peak
+    assert campus.value == pytest.approx(4.16, abs=0.01)
     assert _slider(app, "Overflow permit").value == pytest.approx(2.39, abs=0.05)
 
 
