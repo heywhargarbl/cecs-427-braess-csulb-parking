@@ -118,6 +118,23 @@ solver tolerance). With driver numbers fixed, it *shortens* trips (44.41 to 44.2
 An earlier version of this network used estimated capacities; there the connector made trips
 about 0.3 min longer, but only because it drew more people into driving: induced demand, not Braess.
 
+## Measurements (`measurements/`)
+
+| file | columns |
+| --- | --- |
+| `search_times.csv` | `lot`, `date`, `arrival_time`, `occupancy` (fraction of spaces taken when the driver arrived, 0-1), `minutes_to_park` (lot entrance to parked), `observer`, `notes` |
+| `walk_times.csv` | `from_lot`, `to_building`, `minutes`, `method`, `observer` |
+| `capacities.csv` | `lot`, `spaces`, `source` (official or estimate), `notes` |
+
+`occupancy` is needed to fit the search curve: the curve is `t0 * (1 + a * occupancy^b)`.
+For real observations, estimate it from a count, the lot's availability sign, or how full the lot looked.
+Rows without it are skipped by the fit.
+
+Fit the search curve with `python scripts/fit_measurements.py`. It holds `t0` at 1.5 min and fits `a` and `b`
+(least squares on log minutes) on all rows and per lot, and prints values to copy into the `a` and `b`
+columns of the search rows in `csulb/edges.csv`. On the current synthetic rows it gives a = 19.6, b = 4.05,
+which only recovers the a = 19, b = 4 they were generated from, so `edges.csv` keeps the defaults.
+
 ## Where the CSULB numbers came from
 
 | value | source | measured / official / estimated |
@@ -126,6 +143,9 @@ about 0.3 min longer, but only because it drew more people into driving: induced
 | Capacity of each on-campus lot and structure (`capacity` on search edges, `measurements/capacities.csv`) | CSULB Master Plan, "Parking Inventory and Proposed Changes" table (page 06-22), counts as of June 30, 2020. We use the 2020 totals, not the master plan's proposed new totals | **official** (2020; may have changed since) |
 | Campus total of 14,047 spaces (sanity check: the inventory above totals 14,089) | CSU parking annual report 2022-23 | official |
 | Overflow Lot location (Gaslamp, about 1 mile), shuttle every 15 min, drop-off at South Campus Turnaround, open Aug 24 - Sep 24, 2026 | PTS "Overflow Parking - Fall 2026" page | official |
+| Student semester permit $259 (Fall 2026, structures and general lots) | PTS "Permit Fee Schedule (2026-27)" | official |
+| Overflow permit $150 (Overflow Lot Aug 24 - Sep 24, then a regular student permit until Jan 17, 2027; regular price $259) | PTS "Overflow Parking - Fall 2026" page | official |
+| Price per trip in `scenarios.PRESETS`: $259 / (15 weeks x 4 days) = $4.32; Overflow $150 / (15 weeks x 4 days) = $2.50 | permit prices above spread over days parked | **estimated** (assumes students park 4 days a week) |
 | Overflow Lot capacity (1,000) | team estimate; PTS gives no space count | **estimated** |
 | Search curve: t0 = 1.5 min empty, 30 min at capacity (a=19, b=4) | team default | **estimated**. `measurements/search_times.csv` holds 126 **synthetic** rows (observer `synthetic`) generated from this same curve with noise, so fitting them only recovers the assumption |
 | Walk times, lot to building | straight-line distance on the schematic layout at 80 m/min, plus 1 min to leave the lot | **estimated**. `measurements/walk_times.csv` repeats these values, labelled `synthetic` |
