@@ -17,69 +17,30 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from parking_net.network import load_network
-from parking_net.scenarios import PRESETS
-from parking_net.solver import solve
+from parking_net.analysis import conclusions
 
 FOLDER = Path(__file__).parents[1] / "data" / "csulb"
-PEAK = PRESETS["peak"]
-BASE_VOT = 0.25
 CONNECTOR_MIN = 0.1  # minutes of extra trip time that count as "hurts"
 PRICES_HELP = 0.5  # prices help if they cut the gap to at most this share
 
-# (setting, label, values)
-EXPERIMENTS = [
-    ("capacity", "Lot and road capacity", (0.7, 1.3)),
-    ("demand", "Demand", (0.7, 1.3)),
-    ("vot", "Value of time ($/min)", (0.15, 0.35)),
-    ("alt", "Non-driving trip time", (0.7, 1.3)),
-]
-
-
-def build(scenarios, setting, value):
-    """The CSULB network with one assumption changed."""
-    G, demand = load_network(FOLDER, scenarios=scenarios)
-    for _, _, d in G.edges(data=True):
-        if setting == "capacity" and d["type"] in ("road", "search"):
-            d["capacity"] *= value
-        elif setting == "alt" and d["type"] == "alt":
-            d["t0"] *= value
-    if setting == "demand":
-        demand = [(a, b, trips * value) for a, b, trips in demand]
-    return G, demand
+# display name for each setting in analysis.SETTINGS
+LABELS = {
+    "capacity": "Lot and road capacity",
+    "demand": "Demand",
+    "vot": "Value of time ($/min)",
+    "alt": "Non-driving trip time",
+}
 
 
 @st.cache_data
-def run_setting(setting, value):
-    """The two conclusions under one setting (setting None is the base case)."""
-    vot = value if setting == "vot" else BASE_VOT
-    G1, d1 = build(("overflow",), setting, value)
-    without = solve(G1, d1, value_of_time=vot)
-    optimum = solve(G1, d1, mode="so")
-    priced = solve(G1, d1, prices=PEAK["prices"], value_of_time=vot)
-    results = [without, optimum, priced]
-    connector = None
-    # the connector test has no prices, and the value of time only matters when
-    # prices are set, so it is not repeated for the value-of-time rows
-    if setting != "vot":
-        G2, d2 = build(("overflow", "connector"), setting, value)
-        with_connector = solve(G2, d2)
-        results.append(with_connector)
-        connector = with_connector.mean_trip_time - without.mean_trip_time
-    return {
-        "connector": connector,
-        "gap_none": 100 * (without.total_time / optimum.total_time - 1),
-        "gap_priced": 100 * (priced.total_time / optimum.total_time - 1),
-        "share_priced": 100 * priced.drive_share,
-        "converged": all(r.converged for r in results),
-    }
+def load_conclusions():
+    return conclusions(FOLDER)
 
 
-def settings():
-    yield "Base case", None, 1.0
-    for setting, label, values in EXPERIMENTS:
-        for value in values:
-            yield f"{label}: {value:g}" + ("x" if setting != "vot" else ""), setting, value
+def setting_name(setting, value):
+    if pd.isna(setting):
+        return "Base case"
+    return f"{LABELS[setting]}: {value:g}" + ("x" if setting != "vot" else "")
 
 
 st.title("Sensitivity analysis")
@@ -89,19 +50,17 @@ st.write(
 )
 
 rows = []
-for name, setting, value in settings():
-    r = run_setting(setting, value)
+for r in load_conclusions().to_dict("records"):
+    connector = None if pd.isna(r["connector"]) else r["connector"]
     rows.append(
         {
-            "Setting": name,
-            "Connector adds (min)": (
-                None if r["connector"] is None else round(r["connector"], 2)
-            ),
+            "Setting": setting_name(r["setting"], r["value"]),
+            "Connector adds (min)": None if connector is None else round(connector, 2),
             "Gap, no prices (%)": round(r["gap_none"], 1),
             "Gap, permit prices (%)": round(r["gap_priced"], 1),
             "Share driving with prices (%)": round(r["share_priced"]),
             "Connector hurts": (
-                None if r["connector"] is None else r["connector"] > CONNECTOR_MIN
+                None if connector is None else connector > CONNECTOR_MIN
             ),
             "Prices help": r["gap_priced"] <= PRICES_HELP * r["gap_none"],
             "Converged": r["converged"],
