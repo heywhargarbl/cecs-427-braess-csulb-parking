@@ -10,33 +10,31 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 from parking_net.analysis import braess_check, price_sweep, sensitivity
+from parking_net.scenarios import PRESETS
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    results_folder = Path("results")
+    results_folder = ROOT / "results"
     results_folder.mkdir(exist_ok=True)
 
-    braess_results = braess_check("data/braess", "shortcut")
+    braess_results = braess_check(ROOT / "data" / "braess", "shortcut")
     braess_results.to_csv(
         results_folder / "braess_results.csv", index=False
     )
 
     parking_prices = [0, 2, 4, 6, 8, 10]
 
-    price_results = price_sweep("data/csulb", parking_prices)
+    price_results = price_sweep(ROOT / "data" / "csulb", parking_prices)
     price_results.to_csv(
         results_folder / "price_results.csv", index=False
     )
 
     sensitivity_results = sensitivity(
-        "data/csulb",
-        prices={
-            "structure": 4,
-            "general": 4,
-            "overflow": 4,
-        }
+        ROOT / "data" / "csulb",
+        prices=PRESETS["peak"]["prices"]
     )
-
     sensitivity_results.to_csv(
         results_folder / "sensitivity_results.csv", index=False
     )
