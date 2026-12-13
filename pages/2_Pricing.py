@@ -32,6 +32,11 @@ STEP = 0.5
 CAMPUS_GROUPS = ("structure", "general")
 
 
+def lot_is_open(key, scenarios):
+    """The Overflow permit only matters when the Overflow Lot is open."""
+    return key != "overflow" or "overflow" in scenarios
+
+
 @st.cache_data
 def groups_of_csulb():
     G, _ = load_network(FOLDER)
@@ -175,6 +180,10 @@ with st.sidebar:
             float(preset["prices"].get(members[0], 0.0)),
             step=STEP,
             key=f"pricing_price_{key}",
+            disabled=not lot_is_open(key, preset["scenarios"]),
+            help=None
+            if lot_is_open(key, preset["scenarios"])
+            else "The Overflow Lot is closed in this preset, so its price has no effect.",
         )
         for group in members:
             current[group] = slider_price[key]
@@ -188,7 +197,9 @@ with st.sidebar:
         help="Turns prices into minutes: a $2 price is 8 minutes at $0.25 per minute.",
     )
 
-labels = {key: label for key, label, _ in controls}
+labels = {
+    key: label for key, label, _ in controls if lot_is_open(key, preset["scenarios"])
+}
 sweep_key = st.selectbox(
     "Price to sweep",
     list(labels),
@@ -257,8 +268,14 @@ st.write(
     "everyone else, at the social optimum. Applying it sets the sliders to "
     "those prices."
 )
-mc = marginal_cost(scenarios, preset["demand_factor"], value_of_time)
-mc_text = ", ".join(f"{labels[k].split(' (')[0].lower()} ${p:.2f}" for k, p in mc.items())
+mc = {
+    k: p
+    for k, p in marginal_cost(scenarios, preset["demand_factor"], value_of_time).items()
+    if k in labels
+}
+mc_text = ", ".join(
+    f"{labels[k].split(' (')[0].lower()} ${p:.2f}" for k, p in mc.items()
+)
 st.button(
     "Apply the marginal-cost price and compare",
     on_click=apply_marginal,
@@ -280,12 +297,19 @@ if before:
                 ("Now (current sliders)", now_share, now_time, now_total),
                 ("Social optimum (benchmark)", o_share, o_time, o_total),
             ],
-            columns=["", "Share driving (%)", "Average trip time (min)", "Total travel time (hours)"],
+            columns=[
+                "",
+                "Share driving (%)",
+                "Average trip time (min)",
+                "Total travel time (hours)",
+            ],
         ).assign(
             **{
                 "Share driving (%)": lambda d: (100 * d["Share driving (%)"]).round(1),
                 "Average trip time (min)": lambda d: d["Average trip time (min)"].round(1),
-                "Total travel time (hours)": lambda d: (d["Total travel time (hours)"] / 60).round(0),
+                "Total travel time (hours)": lambda d: (
+                    d["Total travel time (hours)"] / 60
+                ).round(0),
             }
         ),
         hide_index=True,

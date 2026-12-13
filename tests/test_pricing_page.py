@@ -192,3 +192,29 @@ def test_warns_when_the_sweep_did_not_converge(monkeypatch):
 
 def test_no_convergence_warning_normally():
     assert not any("converge" in w.value for w in _run().warning)
+
+
+def test_overflow_permit_is_disabled_when_the_lot_is_closed():
+    app = _run()
+    app.sidebar.selectbox[0].select("normal").run()
+
+    overflow = _slider(app, "Overflow permit")
+    assert overflow.disabled
+    assert not [w for w in app.sidebar.slider if w.label.startswith("Campus")][0].disabled
+    sweep_options = app.selectbox[0].options
+    assert not any("Overflow" in o for o in sweep_options)
+
+
+def test_marginal_cost_leaves_a_closed_overflow_price_alone():
+    app = _run()
+    app.sidebar.selectbox[0].select("normal").run()
+    before = _slider(app, "Overflow permit").value
+    app = _apply(app)
+
+    assert _slider(app, "Overflow permit").value == before
+    campus = [w for w in app.sidebar.slider if w.label.startswith("Campus permit")][0]
+    assert campus.value != pytest.approx(4.32, abs=0.01)  # it did apply
+
+
+def test_overflow_permit_is_enabled_at_peak():
+    assert not _slider(_run(), "Overflow permit").disabled
