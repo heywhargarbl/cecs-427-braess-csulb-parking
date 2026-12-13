@@ -14,7 +14,6 @@ from parking_net.solver import (
     solve,
 )
 
-
 def _make_braess(
     shortcut: bool = False,
 ) -> tuple[nx.DiGraph, list[tuple[str, str, int]]]:
@@ -309,3 +308,65 @@ def test_marginal_cost_price_is_flow_weighted():
         marginal_cost_prices(G, demand)["g"]
         == pytest.approx(13200 / 1400 * 0.25, rel=1e-2)
     )
+
+
+@pytest.fixture
+def three_groups():
+    """Three parallel routes O->D, one price group each, no alt (everyone drives).
+
+    SO: 10 + 0.02x1 = 20 + 0.02x2 = 30 + 0.02x3 = lam, x1 + x2 + x3 = 3000
+    -> lam = 40, x = 1500 / 1000 / 500, delay a*x = 15 / 10 / 5 min
+    -> at $0.25/min: structure $3.75, general $2.50, overflow $1.25
+    """
+    G = nx.DiGraph()
+    G.add_edge("O", "S", type="linear", t0=10, a=0.01, price_group="structure")
+    G.add_edge("O", "G", type="linear", t0=20, a=0.01, price_group="general")
+    G.add_edge("O", "V", type="linear", t0=30, a=0.01, price_group="overflow")
+    for lot in ("S", "G", "V"):
+        G.add_edge(lot, "D", type="walk", t0=0)
+    demand = [("O", "D", 3000)]
+    return G, demand
+
+
+def test_merge_default_is_separate_prices(three_groups):
+    G, demand = three_groups
+
+    assert marginal_cost_prices(G, demand) == pytest.approx(
+        {"structure": 3.75, "general": 2.50, "overflow": 1.25}, rel=1e-2
+    )
+
+
+def test_merge_is_flow_weighted(three_groups):
+    # (1500*15 + 1000*10) / 2500 = 13 min -> $3.25 (plain mean of prices = $3.125)
+    G, demand = three_groups
+    prices = marginal_cost_prices(G, demand, merge=[{"structure", "general"}])
+
+    assert prices["structure"] == pytest.approx(3.25, rel=1e-2)
+    assert prices["general"] == prices["structure"]
+
+
+def test_merge_lies_between_group_prices(three_groups):
+    G, demand = three_groups
+    so = solve(G, demand, mode="so")
+    separate = marginal_cost_prices(G, demand, so=so)
+    merged = marginal_cost_prices(G, demand, so=so, merge =[{"structure", "general"}])
+
+    assert merged["overflow"] == separate["overflow"]
+    assert merged.keys() == separate.keys()
+    assert separate["general"] < merged["structure"]
+    assert merged["general"] == merged["structure"]
+
+
+@pytest.mark.parametrize(
+    "merge",
+    [
+        [{"structure", "nope"}],  # unknown group
+        [{"structure", "general"}, {"general", "overflow"}],  # group in two sets
+        [set()],  # empty set
+    ],
+)
+def test_merge_bad_input_raises(three_groups, merge):
+    G, demand = three_groups
+
+    with pytest.raises(ValueError):
+        marginal_cost_prices(G, demand, merge=merge)
