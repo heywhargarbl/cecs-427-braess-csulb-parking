@@ -22,6 +22,25 @@ uv run streamlit run app.py
 Adding a package: `uv add <package>` (or `uv add --dev <package>` for dev tools),
 then commit the updated `pyproject.toml` and `uv.lock`.
 
+## Using the app
+
+Start it with `uv run streamlit run app.py` and open the address it prints (usually
+http://localhost:8501). Use the pages in the left menu.
+
+1. **Main page.** Pick a **Preset** (peak, normal) or set things yourself in the sidebar: demand level,
+   **Scenarios** (Overflow Lot open, connector road added), **Closed lots**, lot capacities and the
+   parking prices. The numbers at the top compare the equilibrium (what drivers do) with the
+   social optimum; **Before and after** compares against the unchanged peak. In the map, line
+   width is the number of cars and color is delay.
+2. **Braess paradox page.** A small example network where adding a free road makes every trip slower.
+3. **Pricing page.** Choose the permit to sweep and watch share driving and average trip time change
+   with its price. **Apply the marginal-cost price and compare** sets the sliders to the prices that
+   charge each driver the delay they cause, and shows before, now and the social optimum. **Undo**
+   restores your prices.
+4. **Sensitivity page.** Not built yet (placeholder).
+
+Tested scenarios, numbers and screenshots are in [docs/results.md](docs/results.md).
+
 ## Run the tests
 
 ```bash
